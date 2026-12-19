@@ -1,0 +1,54 @@
+name: Build Atlas Kasbah APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Restore binary assets
+        run: ./tools/restore-assets.sh
+      - name: Build web game
+        run: |
+          npm ci
+          npm run build
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: Prepare manual APK pipeline
+        run: |
+          mkdir -p "$RUNNER_TEMP/apkbuild/manual/build"
+          ln -sfn "$ANDROID_SDK_ROOT" "$RUNNER_TEMP/apkbuild/android-sdk"
+          ln -sfn "$JAVA_HOME" "$RUNNER_TEMP/apkbuild/jdk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/apkbuild/manual/build/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build APK
+        env:
+          BUILD_HOME: ${{ runner.temp }}/apkbuild
+        run: ./android-app/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-kasbah-apk
+          path: atlas-kasbah.apk
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.1
+          name: قصبة الأطلس v1.1.1 — Atlas Kasbah
+          body: |
+            🎮 قصبة الأطلس — لعبة رعب مغربية من Youssef Oumalk.
+            حمّل atlas-kasbah.apk وثبّتو في تليفونك الأندرويد. خدامة بلا إنترنت.
+            Moroccan horror game by Youssef Oumalk — download atlas-kasbah.apk and install on Android. Works offline.
+          files: atlas-kasbah.apk
