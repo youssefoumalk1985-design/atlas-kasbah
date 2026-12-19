@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.apk
+*.apk.idsig
+public/audio/
+public/textures/
+android-app/res/mipmap-xxxhdpi/ic_launcher.png
