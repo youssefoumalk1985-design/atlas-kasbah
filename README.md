@@ -1,7 +1,7 @@
 # 🏰 قصبة الأطلس — Atlas Kasbah
 
 [![Play online](https://img.shields.io/badge/🎮_العب_مباشرة-atlas--kasbah.pages.dev-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://atlas-kasbah.pages.dev)
-[![APK](https://img.shields.io/badge/📱_Android_APK-v1.1.5-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
+[![APK](https://img.shields.io/badge/📱_Android_APK-v1.2.0-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
 [![GitHub](https://img.shields.io/badge/GitHub-youssefoumalk1985--design-181717?style=for-the-badge&logo=github)](https://github.com/youssefoumalk1985-design)
 
 **لعبة رعب نفسية مغربية من تطوير [Youssef Oumalk](https://github.com/youssefoumalk1985-design)** — في قلب جبال الأطلس الكبير، قصبة مهجورة، باب تسد موراك، وهمسات كتحذرك: «ارجع… المخطوط ماشي ديالك». جمع 7 صفحات ديال المخطوط وحل ألغاز القصبة قبل الفجر باش تخرج.
@@ -9,6 +9,8 @@
 *Moroccan first-person psychological horror by **Youssef Oumalk**. Deep in the High Atlas, an abandoned kasbah, a gate closed behind you, and whispers warning you back. Collect the 7 manuscript pages and solve the kasbah's puzzles before dawn to escape.*
 
 *Horreur psychologique marocaine à la première personne, par **Youssef Oumalk**. Au cœur du Haut Atlas, une kasbah abandonnée, une porte refermée derrière vous, et des murmures qui vous avertissent. Rassemblez les 7 pages du manuscrit et résolvez les énigmes avant l'aube.*
+
+![قصبة الأطلس](public/launcher-bg.webp)
 
 ## 🎮 العب / Play / Jouer
 
@@ -60,7 +62,7 @@ Cloudflare Pages build settings: build command `npm ci && ./tools/restore-assets
 
 ## 🙏 الشكر والتراخيص / Credits
 
-- خامات PBR حقيقية CC0 من [Poly Haven](https://polyhaven.com): Clay Plaster (الحيطان)، Oak Wood Planks (الأبواب)، Brown Mud Dry (الأرض) — رخصة CC0.
+- نماذج وخامات PBR حقيقية CC0 من [Poly Haven](https://polyhaven.com): Clay Plaster (الحيطان)، Oak Wood Planks (الأبواب)، Brown Mud Dry (الأرض)، ونماذج wooden_lantern_01 وwooden_table_02 وceramic_vase_01 — رخصة CC0. صورة القائمة مولّدة بالذكاء الاصطناعي.
 - أفكار جرافيك مستلهمة من cktang88/3d-fps وHuberyLL/ponlai (MIT) — بلا نسخ كود ولا أصول.
 - كل الأصول الأخرى أصلية وإجرائية، والصوت الراوي مولّد آليا.
 
@@ -71,4 +73,4 @@ Cloudflare Pages build settings: build command `npm ci && ./tools/restore-assets
 
 ---
 
-**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.1.5
+**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.2.0
