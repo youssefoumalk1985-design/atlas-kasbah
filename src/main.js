@@ -113,8 +113,8 @@ const bvhMeshes=[];scene.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.posit
 for(const m of bvhMeshes)m.geometry.computeBoundsTree();
 const raycaster=new THREE.Raycaster();raycaster.firstHitOnly=true;let rayTimer=0,wallDist=12;
 // Rapier physics world mirrors the kasbah colliders.
-await RAPIER.init();const world=new RAPIER.World({x:0,y:-9.81,z:0});
-for(const c of colliders){const body=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(c.x,2,c.z));world.createCollider(RAPIER.ColliderDesc.cuboid(c.hx,2,c.hz),body)}
+let world=null;RAPIER.init().then(()=>{world=new RAPIER.World({x:0,y:-9.81,z:0});
+for(const c of colliders){const body=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(c.x,2,c.z));world.createCollider(RAPIER.ColliderDesc.cuboid(c.hx,2,c.hz),body)}}).catch(()=>{});
 
 const composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType});
 composer.addPass(new RenderPass(scene,camera));
@@ -277,7 +277,7 @@ function showIntro(){introDone=false;paused=true;const lines=introLines[lang]||i
    introTimers.push(setTimeout(endIntro,(total+.4)*1000))}});
  introAudio.play()}
 $('introSkip').onclick=endIntro;
-function begin(withIntro=false){started=true;$('menu').classList.add('hidden');$('hud').style.display='block';objective();wind.play();night.play();heartbeat.play();
+function begin(withIntro=false){started=true;$('menu').classList.add('hidden');$('hud').style.display='block';objective();try{wind.play();night.play();heartbeat.play()}catch{}
  if(withIntro)showIntro();else startFx()}
 $('start').onclick=()=>{stage=0;battery=100;pagesGot=0;cellarPages=0;camera.position.set(0,1.7,13);yaw=0;localStorage.removeItem('atlas-kasbah-save');begin(true)};
 $('continue').onclick=()=>{try{const save=JSON.parse(localStorage.getItem('atlas-kasbah-save')||'{}');stage=save.stage||0;battery=save.battery||100;pagesGot=save.pagesGot||0;cellarPages=save.cellarPages||0;camera.position.set(save.x||0,1.7,save.z||13);yaw=save.yaw||0}catch{}begin(stage===0&&localStorage.getItem('atlas-kasbah-intro-heard')!=='1')};
@@ -310,7 +310,7 @@ function interact(){
 $('interact').onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact()});
 function collide(p){for(const c of colliders){if(c.off)continue;const dx=p.x-c.x,dz=p.z-c.z;if(Math.abs(dx)<c.hx+.45&&Math.abs(dz)<c.hz+.45){if(Math.abs(dx)/(c.hx+.45)>Math.abs(dz)/(c.hz+.45))p.x=c.x+Math.sign(dx||1)*(c.hx+.45);else p.z=c.z+Math.sign(dz||1)*(c.hz+.45)}}p.x=Math.max(-13,Math.min(13,p.x));p.z=Math.max(-40,Math.min(16,p.z))}
 const clock=new THREE.Clock();let frameMs=16,adaptTimer=0,saveTimer=0,stepTimer=0;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;world.step();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;world?.step();
  if(started&&!paused){let f=move.y,s=move.x;if(keys.w)f+=1;if(keys.s)f-=1;if(keys.a)s-=1;if(keys.d)s+=1;const speed=(running||keys.shift)?6.2:3.4;const sin=Math.sin(yaw),cos=Math.cos(yaw);camera.position.x+=(s*cos-f*sin)*speed*dt;camera.position.z+=(-s*sin-f*cos)*speed*dt;collide(camera.position);camera.position.y=1.7+Math.sin(t*8)*((Math.abs(f)+Math.abs(s))?.025:0);battery=Math.max(8,battery-dt*.55);
   stepTimer-=dt;if((Math.abs(f)+Math.abs(s))>.2&&stepTimer<=0){stepSnd.rate(running?1.25:.9+Math.random()*.15);stepSnd.play();stepTimer=running?.34:.48}
   heartbeat.volume(camera.position.z<-27?.55:0);$('battery').textContent='🔦 '+Math.round(battery)+'%';}
@@ -364,3 +364,5 @@ function showEnding(){dawnSnd.play();heartbeat.volume(0);scene.fog.density=.012;
  showOverlay('🌅 الفجر','قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.',
  [['العب من جديد',()=>{localStorage.removeItem('atlas-kasbah-save');location.reload()}],['إغلاق',hideOverlay]]);
  objective();saveGame();}
+
+window.__kasbahReady=true;document.getElementById('boot')?.remove();if(window.__kasbahQueue)document.getElementById(window.__kasbahQueue)?.click();

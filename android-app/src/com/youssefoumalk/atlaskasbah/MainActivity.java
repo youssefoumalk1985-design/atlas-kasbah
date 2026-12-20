@@ -9,6 +9,8 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
@@ -28,22 +30,27 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " AtlasKasbah/1.0.0");
+        s.setUserAgentString(s.getUserAgentString() + " AtlasKasbah/1.1.3");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
                 if ("file".equals(uri.getScheme())) return false;
+                if ("atlas-kasbah.pages.dev".equals(uri.getHost())) return false;
                 // GitHub / WhatsApp / Facebook open in their own apps.
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (Exception ignored) { }
                 return true;
             }
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) view.loadUrl("file:///android_asset/www/index.html");
+            }
         });
         setContentView(webView);
         hideBars();
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
-        else webView.loadUrl("file:///android_asset/www/index.html");
+        else webView.loadUrl("https://atlas-kasbah.pages.dev/?appVersion=1.1.3");
     }
 
     private void hideBars() {
