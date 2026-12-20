@@ -77,7 +77,7 @@ const water=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshPhysic
 // Props: crates, jars, manuscript page, key
 box(6,.6,5,1.2,1.2,1.2,wood,.4);box(6.8,.5,3.7,1,1,1,wood,-.3);
 for(const [x,z] of [[-7,-5],[7,-5],[-7,7]]){const jar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.1,16),new THREE.MeshStandardMaterial({color:0x7a4a2e,roughness:.8}));jar.position.set(x,.55,z);jar.castShadow=true;scene.add(jar)}
-const page=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),new THREE.MeshStandardMaterial({color:0xe8d9ae,side:THREE.DoubleSide,emissive:0x332200}));page.position.set(5,1.25,-7.6);page.rotation.set(-.4,.3,.1);scene.add(page);
+const page=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),new THREE.MeshStandardMaterial({color:0xe8d9ae,side:THREE.DoubleSide,emissive:0x8a5a12,emissiveIntensity:.85}));page.position.set(5,1.25,-7.6);page.rotation.set(-.4,.3,.1);scene.add(page);
 const key=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,10,24),new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.25}));const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.45,10),ring.material);stem.rotation.z=Math.PI/2;stem.position.x=.32;key.add(ring,stem);key.position.set(-4,1.25,2);scene.add(key);
 // Mountains, moon, stars
 for(let i=0;i<14;i++){const a=i/14*Math.PI*2,d=62+Math.random()*20,h=12+Math.random()*18;const mx=Math.cos(a)*d,mz=Math.sin(a)*d;if(mz>26&&Math.abs(mx)<34)continue;const m=new THREE.Mesh(new THREE.ConeGeometry(15,h,5),new THREE.MeshStandardMaterial({color:0x111827,roughness:1,flatShading:true}));m.position.set(mx,h/2-1,mz);scene.add(m)}
@@ -186,17 +186,31 @@ for(const [x,z] of [[-7,-35],[-6,-36.5],[7,-30],[7.5,-35.5]]){const b=new THREE.
 box(0,.7,-36.8,3,1.4,1.2,darkMud);
 const finalGate=box(0,2.6,-37.6,4.6,5.2,.35,wood);const finalCollider=colliders[colliders.length-1];decorateGate(finalGate,4.6,5.2);
 // Extra manuscript pages 2..7 and battery pickups
-function makePage(x,y,z){const p=page.clone();p.position.set(x,y,z);p.visible=true;scene.add(p);return p}
+function makePage(x,y,z){const p=page.clone();p.position.set(x,y,z);p.scale.setScalar(1.35);p.userData.y=y;const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc766,transparent:true,opacity:.75,depthWrite:false}));glow.scale.set(1.9,1.9,1);p.add(glow);p.visible=true;scene.add(p);return p}
 const extraPages=[makePage(-6,1.2,-15),makePage(-6,1.2,-25),makePage(-7,1.2,-31),makePage(7,1.2,-31.5),makePage(-3,1.2,-36),makePage(0,1.8,-36.8)];
 const batteries=[];
-for(const [x,z] of [[5.8,-6.5],[-6.5,-13],[7,-13],[-7,-21],[6,-29],[-6,-34],[8.6,24.9],[-8.4,15.9],[-8.9,23.9],[8.4,15.9]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.4,10),new THREE.MeshStandardMaterial({color:0x2e7d32,emissive:0x0a3312}));b.position.set(x,.8,z);scene.add(b);batteries.push(b)}
+for(const [x,z] of [[5.8,-6.5],[-6.5,-13],[7,-13],[-7,-21],[6,-29],[-6,-34],[8.6,24.9],[-8.4,15.9],[-8.9,23.9],[8.4,15.9]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.4,10),new THREE.MeshStandardMaterial({color:0x2e7d32,emissive:0x0a3312}));b.position.set(x,.34,z);b.scale.setScalar(.8);scene.add(b);batteries.push(b)}
+// Objective beacon: golden light pillar + glow at the current target
+const marker=new THREE.Group();
+const markerBeam=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,7,14,1,true),
+ new THREE.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+markerBeam.position.y=3.5;marker.add(markerBeam);
+const markerGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd98a,transparent:true,opacity:.9,depthWrite:false}));
+markerGlow.scale.set(2.4,2.4,1);markerGlow.position.y=1.6;marker.add(markerGlow);
+const markerRing=new THREE.Mesh(new THREE.TorusGeometry(.65,.045,10,32),
+ new THREE.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:.85}));
+markerRing.rotation.x=Math.PI/2;markerRing.position.y=.08;marker.add(markerRing);
+scene.add(marker);
+function objectiveTarget(){
+ if(stage===8){const pg=extraPages.slice(2,5).find(q=>q.visible);return pg?[pg.position.x,pg.position.z]:[0,-34]}
+ return [[5,-7.6],[-4,2],[0,10],[0,-9],[-6,-15],[4,-23],[-6,-25],[-7.6,-23],null,[0,-36],[3.6,-35.6],null][stage]||null}
 const innerLamp=new THREE.PointLight(0xff9a4e,14,15,1.8);innerLamp.position.set(0,3,-23);scene.add(innerLamp);
 const cellarLamp=new THREE.PointLight(0xff7a3c,10,13,1.8);cellarLamp.position.set(0,3,-34);scene.add(cellarLamp);
 
 // ---- Furnished realistic house interior (procedural + CC0 Poly Haven models) ----
 function weaveTex(base,accent){return texture((g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
  for(let i=0;i<w;i+=4){g.fillStyle=i%8?'rgba(255,255,255,.05)':'rgba(0,0,0,.16)';g.fillRect(i,0,2,h);g.fillRect(0,i,w,2)}
- g.strokeStyle=accent;g.lineWidth=3;for(let y=32;y<h;y+=64)for(let x=32;x<w;x+=64){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.strokeRect(-15,-15,30,30);g.restore()}},256,256,2,2)}
+ g.strokeStyle=accent;g.lineWidth=2;for(let y=16;y<h;y+=32)for(let x=16;x<w;x+=32){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.strokeRect(-8,-8,16,16);g.restore()}},256,256,2,2)}
 const fabric=new THREE.MeshStandardMaterial({map:weaveTex('#5d2330','#c9a24d'),roughness:1});
 const fabric2=new THREE.MeshStandardMaterial({map:weaveTex('#274156','#d8c58f'),roughness:1});
 const brass=new THREE.MeshStandardMaterial({color:0xb08a3e,metalness:.9,roughness:.3});
@@ -391,38 +405,93 @@ function shower(x,z,ry,tint){const zm=zelligeMatFor(1.8,2.4);zm.color.set(tint);
  villageDoors.push({mesh:sd,collider:c,x:x+dx*1.15,z:z+dz*1.15+.55,open:false,ry,shower:true})}
 function furnishHouse(x,z,sx,sz,face,theme){
  const cols=[0x7a2430,0x1f5c4d,0x8a5a1e,0x3a4a7a],fab=new THREE.MeshStandardMaterial({map:weaveTex('#'+cols[theme].toString(16).padStart(6,'0'),'#e8d9ae'),roughness:1});
+ const fabAlt=new THREE.MeshStandardMaterial({map:weaveTex(['#274156','#7a2430','#1f5c4d','#8a5a1e'][theme],'#e8d9ae'),roughness:1});
+ const linen=new THREE.MeshStandardMaterial({color:0xe6dcc4,roughness:1});
+ const cushion=(cx,cy,cz,dx,dy,dz,mat,tilt=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.5,18,14),mat);
+  m.scale.set(dx,dy,dz);m.position.set(cx,cy,cz);m.rotation.z=tilt;m.castShadow=m.receiveShadow=true;scene.add(m);return m};
+ // wood floor, ceiling beams, zellige wainscot on back wall
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(sx-.7,sz-.7),new THREE.MeshStandardMaterial({...pbr('wood',4,4),color:0x9a7a5c,roughness:.9}));
+ fl.rotation.x=-Math.PI/2;fl.position.set(x,.02,z);fl.receiveShadow=true;scene.add(fl);
+ for(const dz of[-sz/4,0,sz/4])box(x,5.72,z+dz,sx-.8,.3,.4,wood);
+ const wains=new THREE.Mesh(new THREE.PlaneGeometry(sz-1.2,1.05),zelligeMatFor(sz-1.2,1.05));
+ wains.position.set(x-face*(sx/2-.34),.55,z);wains.rotation.y=face>0?Math.PI/2:-Math.PI/2;scene.add(wains);
  const rugM=new THREE.MeshStandardMaterial({map:rugTex,roughness:1});rugM.color.set([0xffffff,0xbfe0d8,0xffe0b8,0xc8d4ff][theme]);
- const rugH=new THREE.Mesh(new THREE.PlaneGeometry(sx-2.2,sz-1.8),rugM);
- rugH.rotation.x=-Math.PI/2;rugH.position.set(x,.03,z);rugH.receiveShadow=true;scene.add(rugH);
- const bx=x-face*(sx/2-.85); // salon along back wall
- box(bx,.45,z,.95,.9,sz-1.6,fab);box(bx-face*.42,1.05,z,.3,1.5,sz-1.6,fab);
- for(let i=-1;i<=1;i++){const c=box(bx+face*.05,.95,z+i*(sz/3.4),.8,.26,sz/3.8,i?fabric2:fab);c.rotation.z=face*.07}
- cyl(x,.42,z,.72,.82,.09,brass,22);cyl(x,.2,z,.09,.22,.4,iron,12);
- const teapot=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),brass);teapot.position.set(x,.62,z);teapot.scale.y=.85;scene.add(teapot);
- const curtain=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.2),fab);
- curtain.position.set(x-face*(sx/2-.35),2,z-sz/2+.1);scene.add(curtain);
- box(x-face*(sx/2-.45),1.1,z+sz/2-.45,.7,2.2,.9,wood); // wardrobe
- if(theme===0){box(x+face*1.6,.8,z-sz/2+.8,1.5,1.6,1.1,darkMud); // baker oven
-  const fire=new THREE.Mesh(new THREE.PlaneGeometry(.8,.6),new THREE.MeshBasicMaterial({color:0xff8a3e}));
-  fire.position.set(x+face*1.6,.75,z-sz/2+1.36);scene.add(fire);
-  const fl=new THREE.PointLight(0xff8a3e,5,6,1.8);fl.position.set(x+face*1.6,1,z-sz/2+1.8);scene.add(fl);
-  for(let i=0;i<3;i++){const sk=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshStandardMaterial({color:0xcbb28a,roughness:1}));
-   sk.position.set(x-face*1.9,.36,z-sz/2+.7+i*.85);sk.scale.y=.85;scene.add(sk);
-   const loaf=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.28,4,10),new THREE.MeshStandardMaterial({color:0xc98d4e,roughness:.9}));
-   loaf.rotation.z=Math.PI/2;loaf.position.set(x+face*1.6,1.72,z-sz/2+.55+i*.32);scene.add(loaf)}}
- if(theme===1){for(const dz of[-.8,.8])box(x+face*1.7,1,z+dz,.12,2,.12,wood); // weaver loom
-  box(x+face*1.7,1.95,z,.12,.12,1.8,wood);box(x+face*1.7,.25,z,.12,.12,1.8,wood);
-  for(let i=0;i<7;i++){const th=new THREE.Mesh(new THREE.PlaneGeometry(.16,1.55),
+ const rugH=new THREE.Mesh(new THREE.PlaneGeometry(sx-3.1,sz-2.3),rugM);
+ rugH.rotation.x=-Math.PI/2;rugH.position.set(x-face*.7,.035,z-.2);rugH.receiveShadow=true;scene.add(rugH);
+ // Moroccan salon along back wall: plinth, mattress, rounded seat/back cushions, bolsters
+ const bx=x-face*(sx/2-.82),salonLen=sz-2.5,szc=z-.35;
+ box(bx,.16,szc,1.05,.32,salonLen,wood);
+ cushion(bx,.43,szc,1.0,.34,salonLen,fab);
+ for(let i=-1;i<=1;i++){
+  cushion(bx+face*.08,.58,szc+i*salonLen/3,.92,.3,salonLen/3-.14,i?fabAlt:fab);
+  cushion(bx-face*.34,.98,szc+i*salonLen/3,.34,.95,salonLen/3-.16,i?fab:fabAlt,face*.16);
+  cushion(bx+face*.18,.78,szc+i*salonLen/3,.42,.42,.62,i?fab:fabAlt);}
+ for(const e of[-1,1]){const bol=cyl(bx,.72,szc+e*(salonLen/2-.28),.21,.21,.95,fabAlt,14);bol.rotation.x=Math.PI/2}
+ box(bx-face*.48,1.28,szc,.16,.5,salonLen,wood); // back rail
+ colliders.push({x:bx,z:szc,hx:.62,hz:salonLen/2});
+ // brass tray table + teapot + glasses, between salon and TV
+ const tx=x-face*1.55;
+ cyl(tx,.5,szc,.78,.84,.07,brass,26);cyl(tx,.25,szc,.1,.3,.5,wood,14);
+ const teapot=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),brass);teapot.position.set(tx,.68,szc);teapot.scale.y=.85;teapot.castShadow=true;scene.add(teapot);
+ cyl(tx,.87,szc,.04,.08,.13,brass,10);
+ for(const [dx,dz] of [[.42,.28],[-.4,.32],[.05,-.48]])cyl(tx+dx,.62,szc+dz,.05,.04,.15,new THREE.MeshStandardMaterial({color:0xd88f2e,roughness:.15,transparent:true,opacity:.88}),10);
+ colliders.push({x:tx,z:szc,hx:.85,hz:.85});
+ // TV on wooden stand facing the salon
+ const tvx=x+face*1.55;
+ box(tvx,.32,szc,.55,.64,1.9,wood);box(tvx,.68,szc,.62,.07,2.0,darkMud);
+ for(const dz of[-.45,.45])box(tvx+face*.29,.32,szc+dz,.03,.48,.78,wood);
+ const tvModes=['crt','off','on','broken'];
+ makeTV(tvx,1.32,szc,-face*Math.PI/2,theme===2?1.55:1.3,theme===2?.92:.8,tvModes[theme]);
+ colliders.push({x:tvx,z:szc,hx:.42,hz:1.0});
+ // bed along north wall: frame, headboard, mattress, blanket, pillow
+ const bedx=x-face*1.15,bedz=z-sz/2+1.0;
+ box(bedx,.28,bedz,2.7,.42,1.45,wood);box(bedx-face*1.38,.85,bedz,.14,1.5,1.45,wood);
+ cushion(bedx,.58,bedz,2.55,.34,1.32,linen);
+ cushion(bedx+face*.35,.72,bedz,1.85,.26,1.36,fab);
+ cushion(bedx-face*1.0,.78,bedz,.62,.3,.95,linen);
+ colliders.push({x:bedx,z:bedz,hx:1.42,hz:.8});
+ // wardrobe on north wall near door: cornice, two doors, handles, legs
+ const wx=x+face*2.55,wz=z-sz/2+.55;
+ box(wx,1.22,wz,1.5,2.35,.72,wood);box(wx,2.46,wz,1.62,.14,.82,darkMud);
+ for(const dx of[-.38,.38]){box(wx+dx,1.22,wz+.38,.68,2.1,.04,wood);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),brass);hd.position.set(wx+dx*.25,1.22,wz+.43);scene.add(hd)}
+ colliders.push({x:wx,z:wz,hx:.82,hz:.45});
+ // kitchen along south wall: cabinets, stone top, sink+faucet, burners, pots, shelf
+ const kx=x+face*1.75,kz=z+sz/2-.62;
+ box(kx,.45,kz,2.5,.9,.85,wood);box(kx,.94,kz,2.62,.08,.95,plaster);
+ for(const dx of[-.62,.62])box(kx+dx,.45,kz-.44,1.1,.68,.03,darkMud);
+ box(kx-.65,.99,kz,.8,.06,.55,iron);
+ const faucet=cyl(kx-.65,1.22,kz+.28,.025,.025,.45,brass,8);
+ const spout=cyl(kx-.65,1.43,kz+.12,.02,.02,.34,brass,8);spout.rotation.x=Math.PI/2;
+ for(const dx of[.45,.95])cyl(kx+dx,.99,kz,.17,.19,.04,iron,18);
+ cyl(kx+.7,1.12,kz,.2,.23,.24,clay,16);cyl(kx+1.12,1.08,kz+.15,.13,.15,.16,brass,14);
+ box(kx,2.05,kz+.3,2.2,.06,.4,wood);
+ for(let i=0;i<4;i++)cyl(kx-.8+i*.52,2.22,kz+.3,.13,.1,.24,[clay,brass,fabAlt,linen][i],12);
+ colliders.push({x:kx,z:kz,hx:1.35,hz:.55});
+ // theme props, correctly placed
+ if(theme===0){const ox=x-face*2.35,oz=z-sz/2+.85; // baker oven beside bed head
+  box(ox,.75,oz,1.25,1.5,1.05,darkMud);
+  const fire=new THREE.Mesh(new THREE.PlaneGeometry(.68,.5),new THREE.MeshBasicMaterial({color:0xff8a3e}));
+  fire.position.set(ox+face*.64,.68,oz);fire.rotation.y=face>0?Math.PI/2:-Math.PI/2;scene.add(fire);
+  const fl2=new THREE.PointLight(0xff8a3e,4,5.5,1.8);fl2.position.set(ox+face*1.0,.9,oz);scene.add(fl2);
+  for(let i=0;i<3;i++){const loaf=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.26,4,10),new THREE.MeshStandardMaterial({color:0xc98d4e,roughness:.9}));
+   loaf.rotation.z=Math.PI/2;loaf.position.set(ox,1.62,oz-.3+i*.3);scene.add(loaf)}
+  colliders.push({x:ox,z:oz,hx:.7,hz:.6})}
+ if(theme===1){const lx=x+face*.2,lz=z-sz/2+.75; // weaver loom, north wall
+  for(const dx of[-.85,.85])box(lx+dx,1.0,lz,.12,2.0,.12,wood);
+  box(lx,1.95,lz,1.85,.12,.12,wood);box(lx,.25,lz,1.85,.12,.12,wood);
+  for(let i=0;i<7;i++){const th=new THREE.Mesh(new THREE.PlaneGeometry(.2,1.55),
    new THREE.MeshStandardMaterial({color:[0xc23b4e,0xe8a33d,0x2e7d6b,0x3a5a9c,0xe8d9ae,0x7a2430,0x1f5c4d][i],side:THREE.DoubleSide,roughness:1}));
-   th.position.set(x+face*1.7,1.1,z-.72+i*.24);th.rotation.y=Math.PI/2;scene.add(th)}}
- if(theme===2){box(x+face*1.5,.45,z-sz/2+1,1.5,.5,2.1,wood);box(x+face*1.5,.78,z-sz/2+1,1.45,.22,2,fab); // bed
-  const pil=box(x+face*1.5,.95,z-sz/2+.35,1.1,.2,.55,new THREE.MeshStandardMaterial({color:0xe8e0cc,roughness:1}))}
- if(theme===3){for(let i=0;i<3;i++){const sk=new THREE.Mesh(new THREE.SphereGeometry(.45,12,10),
-   new THREE.MeshStandardMaterial({color:0x9a7d55,roughness:1}));sk.position.set(x-face*1.8,.4,z-sz/2+.8+i*.95);sk.scale.y=.85;scene.add(sk)}}
- if(theme===0)makeTV(x-face*(sx/2-.7),1.15,z+sz/2-1.1,face>0?Math.PI/2:-Math.PI/2,.95,.75,'crt');
- if(theme===1)makeTV(x-face*(sx/2-.55),1.35,z-sz/2+1.2,face>0?Math.PI/2:-Math.PI/2,1.3,.8,'off');
- if(theme===2)makeTV(x-face*(sx/2-.55),1.4,z+sz/2-1.3,face>0?Math.PI/2:-Math.PI/2,1.55,.92,'on');
+   th.position.set(lx-.72+i*.24,1.1,lz);scene.add(th)}
+  colliders.push({x:lx,z:lz,hx:.95,hz:.3})}
+ if(theme===3){for(let i=0;i<3;i++){const sk=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),
+   new THREE.MeshStandardMaterial({color:0x9a7d55,roughness:1}));
+   sk.position.set(x-face*2.5,.34,z-sz/2+.75+i*.8);sk.scale.set(1,.78,1);sk.castShadow=true;scene.add(sk);
+   const tie=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,16),darkMud);
+   tie.rotation.x=Math.PI/2;tie.position.set(x-face*2.5,.62,z-sz/2+.75+i*.8);scene.add(tie)}}
+ // shower in south-back corner + warm house light
  shower(x-face*(sx/2-1.05),z+sz/2-.25,face>0?-Math.PI/2:Math.PI/2,[0xbfe8d8,0xbcd8ff,0xffe0c0,0xd8c8ff][theme]);
+ const hl=new THREE.PointLight(0xffb066,5,8,1.8);hl.position.set(x,2.7,z);scene.add(hl);
 }
 function villageHouse(x,z,sx,sz,face,theme){
  const fx=x+face*sx/2,seg=(sz-1.5)/2;
@@ -451,7 +520,7 @@ const drawTex=texture((g,w,h)=>{g.fillStyle='#efe6d0';g.fillRect(0,0,w,h);g.stro
  g.strokeStyle='#c9a227';g.beginPath();g.arc(205,45,22,0,7);g.stroke()},256,256,1,1);
 const drawing=new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshStandardMaterial({map:drawTex,roughness:.9}));
 drawing.position.set(10.65,2.2,24);drawing.rotation.y=-Math.PI/2;scene.add(drawing);
-makeTV(5.2,1.1,26.3,-Math.PI/2,1.25,.9,'broken');lantern(-2.8,2.9,16);lantern(2.8,2.9,21.5);lantern(0,3.1,27.6);
+lantern(-2.8,2.9,16);lantern(2.8,2.9,21.5);lantern(0,3.1,27.6);
 let alleyWhispered=false;
 let tvTimer=0,tvWhispered=false;
 
@@ -544,6 +613,25 @@ glGlass.position.y=.19;guardLamp.add(glGlass);lanternCores.push(glGlass);
 const glTop=new THREE.Mesh(new THREE.ConeGeometry(.14,.12,12),iron);glTop.position.y=.37;guardLamp.add(glTop);
 const glHandle=new THREE.Mesh(new THREE.TorusGeometry(.09,.014,8,18),iron);glHandle.position.y=.46;guardLamp.add(glHandle);
 const guardLight=new THREE.PointLight(0xffa64e,7,7,1.9);guardLight.position.set(.78,.35,.55);friend.add(guardLight);
+// Achraf's radio: wooden box, speaker grille, glowing dial, knobs, antenna
+const radio=new THREE.Group();radio.position.set(-1.08,0,.98);radio.rotation.y=.5;radio.scale.setScalar(1.3);friend.add(radio);
+const radioBody=new THREE.Mesh(new THREE.BoxGeometry(.58,.36,.24),wood);radioBody.position.y=.2;radioBody.castShadow=true;radio.add(radioBody);
+const radioFace=new THREE.Mesh(new THREE.BoxGeometry(.54,.32,.02),new THREE.MeshStandardMaterial({color:0x3a2a1a,roughness:.7}));
+radioFace.position.set(0,.2,.125);radio.add(radioFace);
+for(let i=0;i<5;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.2,.018,.012),brass);
+ bar.position.set(-.14,.1+i*.055,.14);radio.add(bar)}
+const dialTex=texture((g,w,h)=>{g.fillStyle='#f2d492';g.fillRect(0,0,w,h);g.fillStyle='#5a3a14';
+ g.font='bold 26px sans-serif';g.textAlign='center';g.fillText('MED RADIO',w/2,34);
+ g.font='20px sans-serif';g.fillText('88  92  96 100 104 108',w/2,66);
+ g.fillStyle='#c23b2e';g.fillRect(w*.62,8,4,h-16)},256,80,1,1);
+const dial=new THREE.Mesh(new THREE.PlaneGeometry(.24,.075),new THREE.MeshBasicMaterial({map:dialTex}));
+dial.position.set(.13,.29,.14);radio.add(dial);
+for(const dx of[.05,.21]){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.035,14),brass);
+ knob.rotation.x=Math.PI/2;knob.position.set(dx,.12,.145);radio.add(knob)}
+const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.85,6),iron);
+antenna.position.set(-.34,.72,-.05);antenna.rotation.z=.55;radio.add(antenna);
+const radioGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc766,transparent:true,opacity:.45,depthWrite:false}));
+radioGlow.scale.set(.8,.55,1);radioGlow.position.set(.1,.28,.2);radio.add(radioGlow);
 const keyRing=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,22),brass);
 keyRing.position.set(.02,.4,.46);keyRing.rotation.x=1.1;friend.add(keyRing);
 for(let ki=0;ki<3;ki++){const key=new THREE.Group();
@@ -594,7 +682,7 @@ box(-10.9,6,36.8,1.5,12,1.5,darkMud);box(-10.9,10.6,36.8,2,.35,2,wood);
 const minDome=new THREE.Mesh(new THREE.ConeGeometry(1.15,1.7,4),new THREE.MeshStandardMaterial({color:0x1f5c4d,roughness:.45,flatShading:true}));
 minDome.position.set(-10.9,13.1,36.8);minDome.rotation.y=Math.PI/4;scene.add(minDome);
 const crescent=new THREE.Mesh(new THREE.TorusGeometry(.32,.06,8,20,Math.PI*1.45),
- new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3,emissive:0x332200}));
+ new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3,emissive:0x8a5a12,emissiveIntensity:.85}));
 crescent.position.set(-10.9,14.25,36.8);crescent.rotation.z=Math.PI*.78;scene.add(crescent);
 const mosqueDoor=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.7),new THREE.MeshStandardMaterial({color:0x2a1c10,roughness:.9}));
 mosqueDoor.position.set(-10.72,1.35,40.5);mosqueDoor.rotation.y=Math.PI/2;scene.add(mosqueDoor);
@@ -842,9 +930,9 @@ async function initPost(){if(composer||postLoading||quality===0)return;postLoadi
  }catch(e){console.warn('Postprocessing off',e);composer=null}postLoading=false}
 
 const wind=new Howl({src:['audio/wind.mp3'],loop:true,volume:.35});
-const whisper=new Howl({src:['audio/whisper.mp3'],volume:.8});
+const whisper=new Howl({src:['audio/whisper.mp3'],volume:.5});
 const knock=new Howl({src:['audio/knock.mp3'],volume:.9});
-const night=new Howl({src:['audio/night.mp3'],loop:true,volume:.13});
+const night=new Howl({src:['audio/night.mp3'],loop:true,volume:.55});
 const stepSnd=new Howl({src:['audio/step.mp3'],volume:.5});
 const creak=new Howl({src:['audio/creak.mp3'],volume:.8});
 const successSnd=new Howl({src:['audio/success.mp3'],volume:.8});
@@ -857,6 +945,25 @@ const snoreSnd=new Howl({src:['audio/snore.mp3'],volume:.6});
 const achrafVoice=new Howl({src:['audio/achraf-voice.mp3'],volume:1});
 achrafVoice.pos(2.62,1.55,20.1);achrafVoice.pannerAttr({panningModel:'HRTF',distanceModel:'inverse',refDistance:1.6,maxDistance:14,rolloffFactor:1.1});
 const dripSnd=new Howl({src:['audio/drip.mp3'],volume:.5});let dripTimer=4;
+
+// Achraf radio: real Med Radio live stream (official homepage medradio.ma,
+// Infomaniak stream) when online; simulated station loop as offline fallback.
+const MEDRADIO_STREAM='https://medradio.ice.infomaniak.ch/medradio-128.mp3';
+const radioFallback=new Howl({src:['audio/radio-fallback.mp3'],loop:true,volume:0});
+let radioLive=null,radioLiveOk=false,radioStarted=false;
+function startRadio(){
+ if(radioStarted)return;radioStarted=true;
+ if(navigator.onLine!==false){
+  try{radioLive=new Audio();radioLive.crossOrigin='anonymous';radioLive.preload='none';
+   radioLive.src=MEDRADIO_STREAM;radioLive.volume=0;
+   radioLive.addEventListener('playing',()=>{radioLiveOk=true});
+   radioLive.addEventListener('error',()=>{radioLiveOk=false;
+    if(!radioFallback.playing())radioFallback.play()});
+   radioLive.play().catch(()=>{radioLiveOk=false;
+    if(!radioFallback.playing())radioFallback.play()});
+  }catch(e){if(!radioFallback.playing())radioFallback.play()}
+ }else if(!radioFallback.playing())radioFallback.play();
+}
 let muted=localStorage.getItem('atlas-kasbah-muted')==='1';Howler.mute(muted);
 const whisperLines=['همس: «ارجع…»','همس: «المخطوط ديالي…»','همس: «سمعتيني؟»'];let whisperIdx=0;
 function whisperPlay(){whisper.play();message(whisperLines[whisperIdx++%whisperLines.length])}
@@ -962,7 +1069,7 @@ function applyStage(){
  page.visible=stage<1;key.visible=stage<2;
  if(stage>=3){gate.rotation.y=-1.15;gate.position.x=-2.1;gateCollider.off=true}
  if(stage>=4){secretDoor.position.x=-4.9;secretCollider.off=true;zellige.position.x=-4.9;zellige.visible=false}
- extraPages.forEach((p,i)=>{p.visible=i===0?stage<5:i===1?stage<6:i<=4?(stage<9&&(i-2)>=cellarPages):stage<10});
+ extraPages.forEach((p,i)=>{p.visible=i===0?stage<5:i===1?stage<7:i<=4?(stage<9&&(i-2)>=cellarPages):stage<10});
  if(stage>=11){finalGate.position.x=-3;finalCollider.off=true}
  $('pages').textContent='📜 '+pagesGot+'/7';
 }
@@ -1018,7 +1125,7 @@ function showIntro(){introDone=false;paused=true;const lines=introLines[lang]||i
    introTimers.push(setTimeout(endIntro,(total+.4)*1000))}});
  introAudio.play()}
 $('introSkip').onclick=endIntro;
-function begin(withIntro=false){started=true;$('menu').classList.add('hidden');$('hud').style.display='block';objective();try{night.play();heartbeat.play();tvStatic.play()}catch{}
+function begin(withIntro=false){started=true;startRadio();$('menu').classList.add('hidden');$('hud').style.display='block';objective();try{night.play();heartbeat.play();tvStatic.play()}catch{}
  if(withIntro)showIntro();else startFx()}
 $('start').onclick=()=>{stage=0;battery=100;pagesGot=0;cellarPages=0;camera.position.set(0,1.7,8.5);yaw=0;localStorage.removeItem('atlas-kasbah-save');begin(true)};
 $('continue').onclick=()=>{try{const save=JSON.parse(localStorage.getItem('atlas-kasbah-save')||'{}');stage=save.stage||0;battery=save.battery||100;pagesGot=save.pagesGot||0;cellarPages=save.cellarPages||0;camera.position.set(save.x||0,1.7,(save.z>10.5&&stage<3)?8.5:(save.z??8.5));yaw=save.yaw||0}catch{}begin(stage===0&&localStorage.getItem('atlas-kasbah-intro-heard-141')!=='1')};
@@ -1047,6 +1154,9 @@ function toggleTorch(){torchOn=!torchOn;knock.rate(1.9);knock.volume(.55);knock.
  const b=$('torchBtn');if(b)b.style.background=torchOn?'#7a5a1fee':'#0008'}
 $('torchBtn').onclick=toggleTorch;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggleTorch()});
 function near(x,z,d=2.2){return Math.hypot(camera.position.x-x,camera.position.z-z)<d}
+const hintEl=document.createElement('div');
+hintEl.style.cssText='position:fixed;top:calc(18px + 64px);right:18px;z-index:8;background:#000a;color:#ffdf9e;padding:6px 14px;border-radius:999px;font-size:15px;display:none;pointer-events:none';
+document.body.appendChild(hintEl);
 const doorPrompt=document.createElement('div');
 doorPrompt.style.cssText='position:fixed;bottom:24%;left:50%;transform:translateX(-50%);z-index:8;background:#000c;color:#ffdf9e;padding:9px 20px;border-radius:999px;font-size:18px;display:none;pointer-events:none';
 document.body.appendChild(doorPrompt);
@@ -1086,7 +1196,7 @@ function interact(){
  else if(stage===3&&near(0,-9,3.2)){openPuzzle();return}
  else if(stage===4&&near(-6,-15,2.6)){stage=5;pagesGot=2;pageSnd.play();whisperPlay();message('الصفحة الثانية: «الضوء يعرف الطريق»');}
  else if(stage===5&&near(4,-23,4.2)){openMirrors();return}
- else if(stage===6&&near(-6,-25,2.6)){stage=7;pagesGot=3;pageSnd.play();knock.play();message('الصفحة الثالثة: «توقفت الساعة في 03:15»');}
+ else if(stage===6&&near(-6,-25,3.4)){stage=7;pagesGot=3;pageSnd.play();knock.play();message('الصفحة الثالثة: «توقفت الساعة في 03:15»');}
  else if(stage===7&&near(-7.6,-23,3)){openClock();return}
  else if(stage===8){let hit=-1;extraPages.slice(2,5).forEach((p,i)=>{if(p.visible&&near(p.position.x,p.position.z,2.4))hit=i});
    if(hit>=0){extraPages[2+hit].visible=false;cellarPages++;pagesGot=3+cellarPages;whisperPlay();message('صفحة من السرداب '+cellarPages+'/3');if(cellarPages>=3)stage=9;}
@@ -1099,7 +1209,7 @@ function interact(){
 $('interact').onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact()});
 function collide(p){return collideAt(p,colliders)}
 // Distance culling: fog hides everything past ~55m, so don't draw it.
-const noCull=new Set([sky,moon,ground,secretDoor,zellige,moonShaft,lampShaft,beamCone,beamCore,doorLight]);
+const noCull=new Set([sky,moon,ground,secretDoor,zellige,moonShaft,lampShaft,beamCone,beamCore,doorLight,markerBeam,markerGlow,markerRing]);
 const cullList=[];scene.traverse(o=>{if((o.isMesh||o.isSprite)&&!noCull.has(o)){
  let a=o,skip=false;while(a){if(a===friend||a===jinn||a===camera)skip=true;a=a.parent}
  if(skip)return;const p=new THREE.Vector3();o.getWorldPosition(p);
@@ -1141,19 +1251,20 @@ function animate(){requestAnimationFrame(animate);
  rayTimer+=dt;if(quality>=1&&rayTimer>.25){rayTimer=0;raycaster.setFromCamera({x:0,y:0},camera);const hit=raycaster.intersectObjects(bvhMeshes,false)[0];wallDist=hit?hit.distance:12;
   torch.angle=THREE.MathUtils.clamp(.34+wallDist*.018,.36,.55);$('cross').style.transform=`translate(-50%,-50%) scale(${wallDist<3?1.7:1})`}
  saveTimer+=dt;if(started&&saveTimer>5){saveTimer=0;saveGame()}
- extraPages.forEach((p,i)=>{if(p.visible)p.rotation.y+=dt*.6});batteries.forEach(b=>{if(b.visible&&started&&near(b.position.x,b.position.z,1.3)){b.visible=false;battery=Math.min(100,battery+70);message('بطارية جديدة +70%')}});lanternCores.forEach((c,i)=>{const f=.9+noise2D(t*6,i*10)*.18;c.scale.setScalar(f)});
+ extraPages.forEach((p,i)=>{if(p.visible){p.rotation.y=1.25+Math.sin(t*1.4+i*1.7)*.35;p.position.y=p.userData.y+Math.sin(t*2.2+i*1.7)*.09}});batteries.forEach(b=>{if(b.visible&&started&&near(b.position.x,b.position.z,1.3)){b.visible=false;battery=Math.min(100,battery+70);message('بطارية جديدة +70%')}});lanternCores.forEach((c,i)=>{const f=.9+noise2D(t*6,i*10)*.18;c.scale.setScalar(f)});
  tvTimer-=dt;if(tvTimer<=0){tvTimer=.12;const gl=Math.random()<.07;drawTV(gl?1:0);
   tvLight.intensity=5.5+Math.random()*4+(gl?5:0);tvGlow.material.opacity=.24+Math.random()*.18}
  if(started){const tvDist=Math.hypot(camera.position.x-5.5,camera.position.z+11.7);
-  tvStatic.volume(Math.max(0,Math.min(.34,1.15-tvDist*.16)));
+  tvStatic.volume(Math.max(0,Math.min(.11,.5-tvDist*.07)));
   if(!tvWhispered&&stage>=4&&tvDist<3.6){tvWhispered=true;whisperPlay();message('التلفازة شاعلة… وشي حاجة كتتحرك في الشاشة')}}
  if(started&&!alleyWhispered&&camera.position.z>19){alleyWhispered=true;whisperPlay();message('الزقاق ساكت… غير صراصير الليل والهمس')}
  dripTimer-=dt;if(started&&dripTimer<=0){dripTimer=3+Math.random()*6;
   if(camera.position.z>11||camera.position.z<-11){dripSnd.volume(.18+Math.random()*.25);dripSnd.play()}}
  villageDoors.forEach(d=>{const target=d.open?d.ry+1.85:d.ry;d.mesh.rotation.y+=(target-d.mesh.rotation.y)*Math.min(1,dt*1.7)});
- if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));const nf=near(2.62,20.1,2.7);
-  doorPrompt.style.display=(nd||nf)?'block':'none';
-  if(nf)doorPrompt.textContent=friendAwake>0?'🎙️ أشرف كيهضر…':'😴 اضغط تفاعل باش تفيق العساس أشرف';
+ if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));const nf=near(2.62,20.1,2.7);const np=stage===6&&near(-6,-25,3.2);
+  doorPrompt.style.display=(nd||nf||np)?'block':'none';
+  if(np)doorPrompt.textContent='📜 الصفحة المضوية قدامك… اضغط تفاعل باش تجمعها';
+  else if(nf)doorPrompt.textContent=friendAwake>0?'🎙️ أشرف كيهضر…':'😴 اضغط تفاعل باش تفيق العساس أشرف';
   else if(nd)doorPrompt.textContent=nd.open?'🚪 اضغط تفاعل باش تسد الباب':'🚪 اضغط تفاعل باش تحل الباب'}
  // friend breathing / snoring / waking
  {const br=Math.sin(t*1.5)*.5+.5;
@@ -1171,6 +1282,11 @@ function animate(){requestAnimationFrame(animate);
   jaw.position.y=-.17-(speaking?Math.abs(Math.sin(t*11))*.018:0);
   Howler.pos(camera.position.x,camera.position.y,camera.position.z);
   const ld=_dir;camera.getWorldDirection(ld);Howler.orientation(ld.x,ld.y,ld.z,0,1,0);
+  {const rd=Math.hypot(camera.position.x-2.1,camera.position.z-19.4);
+   const rv=muted?0:Math.max(0,Math.min(.85,1.05-rd*.09));
+   if(radioLive&&radioLiveOk)radioLive.volume=rv;
+   radioFallback.volume(radioLiveOk?0:rv*.8);
+   radioGlow.material.opacity=.3+rv*.5}
   snoreTimer-=dt;
   if(started&&friendAwake<=0&&snoreTimer<=0){snoreTimer=6+Math.random()*4;
    const fd=Math.hypot(camera.position.x-2.62,camera.position.z-20.1);
@@ -1205,6 +1321,14 @@ function animate(){requestAnimationFrame(animate);
   beamCore.position.copy(beamMid);beamCore.quaternion.copy(beamCone.quaternion);
   beamCore.visible=beamCone.visible;beamCone.material.uniforms.uFlick.value=flick;beamCore.material.uniforms.uFlick.value=flick;}innerLamp.intensity=13+Math.sin(t*9)*2;cellarLamp.intensity=9+Math.sin(t*7+2)*2;lamp.intensity=16+Math.sin(t*11)*2+Math.random()*2;page.rotation.y+=dt*.7;key.rotation.y+=dt*1.4;key.position.y=1.25+Math.sin(t*2)*.06;water.material.roughness=.04+Math.abs(Math.sin(t*.7))*.05;water.position.y=.75+Math.sin(t*1.3)*.008;
  dust.rotation.y=Math.sin(t*.05)*.02;dust.position.y=Math.sin(t*.35)*.12;
+ {const tgt=objectiveTarget();
+  if(started&&tgt){marker.visible=true;marker.position.set(tgt[0],0,tgt[1]);
+   const pu=.85+Math.sin(t*3.2)*.15;markerGlow.scale.set(2.4*pu,2.4*pu,1);
+   markerRing.scale.setScalar(1+Math.sin(t*3.2)*.18);markerBeam.material.opacity=.22+Math.sin(t*3.2)*.08;
+   const dist=Math.hypot(camera.position.x-tgt[0],camera.position.z-tgt[1]);
+   hintEl.style.display='block';
+   hintEl.textContent='✦ الهدف على بعد '+Math.max(1,Math.round(dist))+' متر — اتبع الضوء الذهبي';
+  }else{marker.visible=false;hintEl.style.display='none'}}
  cullTimer+=dt;if(cullTimer>.4){cullTimer=0;for(const c of cullList){const dx=c.x-camera.position.x,dz=c.z-camera.position.z;c.o.visible=dx*dx+dz*dz<c.d*c.d}}
  frameMs=frameMs*.92+dt*1000*.08;adaptTimer+=dt;
  if(adaptTimer>1.2){adaptTimer=0;const fps=1000/Math.max(frameMs,1);
