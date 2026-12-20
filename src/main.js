@@ -1039,6 +1039,9 @@ const jinnHairCap=new THREE.Mesh(new THREE.SphereGeometry(.315,24,16,0,Math.PI*2
 jinnHairCap.scale.set(.86,1.16,.92);jinnHairCap.position.set(0,.045,-.035);jinnHairCap.rotation.x=-.28;jinnHeadGroup.add(jinnHairCap);
 for(const dx of[-.26,.26]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,8),jinnSkinMat);
  ear.position.set(dx,-.02,0);ear.rotation.z=dx<0?1.25:-1.25;jinnHeadGroup.add(ear)}
+const jinnMouth=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),
+ new THREE.MeshBasicMaterial({color:0x12060a,transparent:true,opacity:0}));
+jinnMouth.scale.set(1.25,.18,.4);jinnMouth.position.set(0,-.34,.24);jinnHeadGroup.add(jinnMouth);
 const eyeMat=new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0});
 for(const dx of[-.095,.095]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,10,10),eyeMat);
  eye.position.set(dx,.06,.245);jinnHeadGroup.add(eye)}
@@ -1487,17 +1490,31 @@ const jinnQuiz=[
  {q:'الجن: «شحال من صفحة في خريطة الكنز؟»',a:['خمسة','سبعة','عشرة'],ok:1},
  {q:'الجن: «فين مخبي صندوق الكنز؟»',a:['في البئر','في السرداب تحت القصبة','في السوق'],ok:1},
  {q:'الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»',a:['تنعس في الزقاق','تقرا الصفحات وتجاوب الجن','تطفي المصباح وتهرب'],ok:1}];
-let quizStep=0;
+let quizStep=0,jinnTalk=0;
+const jinnVoices=['jinn-q1','jinn-q2','jinn-q3','jinn-wrong','jinn-correct'].map(n=>{
+ const h=new Howl({src:['audio/'+n+'.mp3'],volume:1});
+ h.pos(1.8,2.7,-35.8);h.pannerAttr({panningModel:'HRTF',distanceModel:'inverse',refDistance:1.8,maxDistance:16,rolloffFactor:1});
+ return h});
+const jinnVoiceDur=[4.9,3.8,6,5.6,8.6];
+function jinnSpeak(i){jinnVoices.forEach(h=>h.stop());jinnTalk=jinnVoiceDur[i];
+ jinnVoices[i].pos(jinn.position.x,2.7,jinn.position.z);jinnVoices[i].play()}
 function openJinnQuiz(){summonJinn(1.8,-35.8,true);quizStep=0;askJinn()}
 function askJinn(){const item=jinnQuiz[quizStep];
  showOverlay('👁️ الجن حارس الكنز',item.q+'  ('+(quizStep+1)+'/3)',
   item.a.map((label,i)=>[label,btn=>{
    if(i===item.ok){successSnd.play();quizStep++;
-    if(quizStep>=jinnQuiz.length){startEnding()}
-    else askJinn()}
-   else{failSnd.play();whisper.volume(1);whisper.play();
+    if(quizStep>=jinnQuiz.length){hideOverlay();paused=true;jinnSpeak(4);
+     message('الجن: «جاوبتي صحيح… الكنز ديالك، ولكن غادي نرجع ليك»',4200);
+     setTimeout(startEnding,3400)}
+    else setTimeout(askJinn,650)}
+   else{failSnd.play();jinnSpeak(3);
     btn.style.background='#7a1f1f';btn.textContent='✖ '+tr(label);
-    message('الجن: «غلط… الكنز ديالي» عاود حاول')}}]))}
+    message('الجن: «غلط… الكنز ديالي» عاود حاول',4200)}}]));
+ // question is voiced first; choices unlock after he speaks
+ const btns=[...document.querySelectorAll('#ovBody button')];
+ btns.forEach(b=>{b.style.opacity=.3;b.style.pointerEvents='none'});
+ jinnSpeak(quizStep);
+ setTimeout(()=>btns.forEach(b=>{b.style.opacity=1;b.style.pointerEvents='auto'}),2600)}
 
 function interact(){
  const clue=clueNotes.find(c=>!c.got&&near(c.x,c.z,2.5));
@@ -1677,13 +1694,17 @@ function animate(){requestAnimationFrame(animate);
   yaw+=dy*Math.min(1,dt*2.2);pitch+=(-.14-pitch)*Math.min(1,dt*2.2);}
  chestLid.rotation.x+=(((treasureOpened?-1.85:0))-chestLid.rotation.x)*Math.min(1,dt*3);
  if(endingT<0)chestLight.intensity+=(((treasureOpened?16:0))-chestLight.intensity)*Math.min(1,dt*3);
- if(started&&!paused){jinnTimer-=dt;
+ if(started&&(!paused||jinnFinal)){if(!paused)jinnTimer-=dt;
   if(jinnTimer<=0&&jinnActive<=0){jinnTimer=22+Math.random()*16;
    const spot=jinnSpots[Math.floor(Math.random()*jinnSpots.length)];
    if(Math.hypot(camera.position.x-spot[0],camera.position.z-spot[1])<17)summonJinn(spot[0],spot[1])}
   if(jinnActive>0){if(!jinnFinal)jinnActive-=dt;
    const fade=jinnFinal?1:Math.min(1,jinnActive/1.2,(3.2-jinnActive)/.7);
-   const fo=Math.max(0,fade);jinnMats.forEach(m=>m.opacity=.94*fo);eyeMat.opacity=fo;jinnHeadGroup.rotation.z=Math.sin(t*1.9)*.15;jinnHeadGroup.rotation.x=Math.sin(t*1.3)*.07;jinnTorso.scale.x=jinnTorso.scale.z=1+Math.sin(t*2.2)*.045;jinnArms.forEach((a,i)=>a.rotation.x=Math.sin(t*1.6+i*2)*.09);
+   const fo=Math.max(0,fade);jinnMats.forEach(m=>m.opacity=.94*fo);eyeMat.opacity=fo;
+   jinnTalk=Math.max(0,jinnTalk-dt);const jSpeak=jinnTalk>0.3;
+   jinnMouth.material.opacity=fo;jinnMouth.scale.y=jSpeak?.25+Math.abs(Math.sin(t*9.5))*.85:.18;
+   jinnHeadGroup.rotation.z=Math.sin(t*(jSpeak?3.4:1.9))*(jSpeak?.2:.15);
+   jinnHeadGroup.rotation.x=Math.sin(t*(jSpeak?2.6:1.3))*(jSpeak?.13:.07);jinnTorso.scale.x=jinnTorso.scale.z=1+Math.sin(t*2.2)*.045;jinnArms.forEach((a,i)=>a.rotation.x=Math.sin(t*1.6+i*2)*.09);
    jinnSmoke.forEach((sp,i)=>{sp.material.opacity=.34*Math.max(0,fade);sp.position.y+=Math.sin(t*1.3+i)*dt*.25});
    jinn.position.y=Math.sin(t*1.7)*.07;
    jinn.lookAt(camera.position.x,0,camera.position.z);
