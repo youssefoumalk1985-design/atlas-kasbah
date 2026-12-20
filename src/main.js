@@ -106,7 +106,7 @@ const finalGate=box(0,2.6,-37.6,4.6,5.2,.35,wood);const finalCollider=colliders[
 function makePage(x,y,z){const p=page.clone();p.position.set(x,y,z);p.visible=true;scene.add(p);return p}
 const extraPages=[makePage(-6,1.2,-15),makePage(-6,1.2,-25),makePage(-7,1.2,-31),makePage(7,1.2,-31.5),makePage(-3,1.2,-36),makePage(0,1.8,-36.8)];
 const batteries=[];
-for(const [x,z] of [[5.8,-6.5],[-6.5,-13],[7,-13],[-7,-21],[6,-29],[-6,-34]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.4,10),new THREE.MeshStandardMaterial({color:0x2e7d32,emissive:0x0a3312}));b.position.set(x,.8,z);scene.add(b);batteries.push(b)}
+for(const [x,z] of [[5.8,-6.5],[-6.5,-13],[7,-13],[-7,-21],[6,-29],[-6,-34],[8.6,24.9],[-8.4,15.9],[-8.9,23.9],[8.4,15.9]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.4,10),new THREE.MeshStandardMaterial({color:0x2e7d32,emissive:0x0a3312}));b.position.set(x,.8,z);scene.add(b);batteries.push(b)}
 const innerLamp=new THREE.PointLight(0xff9a4e,14,15,1.8);innerLamp.position.set(0,3,-23);scene.add(innerLamp);
 const cellarLamp=new THREE.PointLight(0xff7a3c,10,13,1.8);cellarLamp.position.set(0,3,-34);scene.add(cellarLamp);
 
@@ -226,6 +226,67 @@ const plateTex=texture((g,w,h)=>{g.fillStyle='#2a1c10';g.fillRect(0,0,w,h);g.str
  g.fillStyle='#e8d9ae';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('صاحب البيت · Youssef Oumalk',w/2,h/2+11)},512,72,1,1);
 const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.15),new THREE.MeshStandardMaterial({map:plateTex,roughness:.4,metalness:.3}));
 plate.position.set(-8.45,2.16,-14);plate.rotation.y=Math.PI/2;scene.add(plate);
+// ---- Village alleys + neighbouring houses (south of the great gate) ----
+const alleyPath=new THREE.Mesh(new THREE.PlaneGeometry(5.6,18),new THREE.MeshStandardMaterial({...pbr('ground',2,7),color:0xa89074,roughness:.5}));
+alleyPath.rotation.x=-Math.PI/2;alleyPath.position.set(0,.02,19.5);alleyPath.receiveShadow=true;scene.add(alleyPath);
+const villageDoors=[];
+function houseDoor(x,z,ry){const d=box(x,1.3,z,.12,2.6,1.35,wood);d.rotation.y=ry;
+ const c=colliders[colliders.length-1];c.hx=.35;c.hz=.75;
+ villageDoors.push({mesh:d,collider:c,x,z,open:false,ry});return d}
+
+const crackScreenTex=texture((g,w,h)=>{g.fillStyle='#0a0d10';g.fillRect(0,0,w,h);g.strokeStyle='rgba(200,220,235,.8)';
+ for(let i=0;i<9;i++){g.beginPath();g.moveTo(w/2,h/2);g.lineTo(Math.random()*w,Math.random()*h);g.stroke()}},256,160,1,1);
+function makeTV(x,y,z,ry,w,h,mode){const depth=mode==='crt'?.55:.09;
+ const body=box(x,y,z,depth,h+.14,w+.14,iron);body.rotation.y=ry;
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mode==='on'||mode==='crt'
+  ?new THREE.MeshBasicMaterial({map:tvTex})
+  :new THREE.MeshStandardMaterial({map:mode==='broken'?crackScreenTex:null,color:mode==='broken'?0xffffff:0x11161c,roughness:.25,metalness:.4}));
+ const off=depth/2+.02;scr.position.set(x+Math.sin(ry)*0+ (ry>0?off:-off)*0,y,z);
+ scr.position.x=x+(Math.abs(Math.sin(ry))>.5?Math.sign(Math.sin(ry))*off:0);
+ scr.position.z=z+(Math.abs(Math.cos(ry))>.5?Math.sign(Math.cos(ry))*off:0);
+ scr.rotation.y=ry;if(mode==='broken')scr.rotation.z=.06;scene.add(scr);
+ if(mode==='on'||mode==='crt'){const l=new THREE.PointLight(0xa8c8e8,3.5,6,1.8);
+  l.position.set(scr.position.x+(ry>0?.7:-.7),y,z);scene.add(l)}return body}
+function shower(x,z,ry,tint){const zm=zelligeMatFor(1.8,2.4);zm.color.set(tint);
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.4),zm);
+ wall.position.set(x,1.2,z);wall.rotation.y=ry;scene.add(wall);
+ const wet=new THREE.Mesh(new THREE.CircleGeometry(.85,22),new THREE.MeshPhysicalMaterial({color:0x1a3048,roughness:.05,metalness:.8,clearcoat:1,envMapIntensity:1.8}));
+ wet.rotation.x=-Math.PI/2;wet.position.set(x+Math.sin(ry)*.7,.03,z+Math.cos(ry)*.7);scene.add(wet);
+ const dx=Math.sin(ry),dz=Math.cos(ry);
+ cyl(x+dx*.25,2.25,z+dz*.25,.025,.025,.5,iron,8);
+ const head=cyl(x+dx*.55,2.05,z+dz*.55,.05,.16,.14,brass,14);
+ const mir=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),new THREE.MeshStandardMaterial({color:0xbdd3e6,metalness:1,roughness:.06,emissive:0x16222e}));
+ mir.position.set(x+dx*.04,1.65,z+dz*.04+.75);mir.rotation.y=ry;scene.add(mir);
+ cyl(x+dx*.75,.28,z+dz*.75-.55,.3,.24,.55,iron,14); // bucket
+ const sd=box(x+dx*1.15,1.05,z+dz*1.15+.55,.06,2.1,.95,fabric2);sd.rotation.y=ry;
+ const c=colliders[colliders.length-1];c.hx=.3;c.hz=.55;
+ villageDoors.push({mesh:sd,collider:c,x:x+dx*1.15,z:z+dz*1.15+.55,open:false,ry,shower:true})}
+function furnishHouse(x,z,sx,sz,face,theme){
+ const cols=[0x7a2430,0x1f5c4d,0x8a5a1e,0x3a4a7a],fab=new THREE.MeshStandardMaterial({map:weaveTex('#'+cols[theme].toString(16).padStart(6,'0'),'#e8d9ae'),roughness:1});
+ const rugM=rug.material.clone();rugM.color.set([0xffffff,0xbfe0d8,0xffe0b8,0xc8d4ff][theme]);
+ furnishHouse(x,z,sx,sz,face,theme)}
+villageHouse(-7,15.5,8,7,1,0);villageHouse(-7.5,23.5,7,6,1,1);villageHouse(7,15.5,8,7,-1,2);
+box(0,3,28.4,17,6,1);box(0,6.15,28.4,17.7,.35,1.7,wood); // alley dead-end wall
+// Enterable neighbour house (east, door gap in west wall z 23..25)
+box(4,3,22,.6,6,2);box(4,3,26,.6,6,2);box(11,3,24,.6,6,6);box(7.5,3,21,7.6,6,.6);box(7.5,3,27,7.6,6,.6);
+box(7.5,6.1,24,8,.3,6.8,wood);box(4,4.6,24,.6,2.8,2); // lintel above door (no collider: high)
+const houseRug=new THREE.Mesh(new THREE.PlaneGeometry(4.6,3.6),rug.material);
+houseRug.rotation.x=-Math.PI/2;houseRug.position.set(7.5,.03,24);houseRug.receiveShadow=true;scene.add(houseRug);
+cyl(8.6,.4,24,.75,.85,.1,brass,22);cyl(8.6,.2,24,.1,.24,.4,iron,12);pot(10.2,22.2,1);pot(5.2,26.2,.9);
+houseDoor(4,24,0);lantern(7.5,3.1,24);
+furnishHouse(7.5,24,7.6,6,-1,3);
+for(const [bx2,bz2] of [[9.8,22],[9.8,26],[6,26.2]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,1.25,14),wood);
+ b.position.set(bx2,.63,bz2);b.castShadow=true;scene.add(b);colliders.push({x:bx2,z:bz2,hx:.58,hz:.58})}
+for(let i=0;i<5;i++){const toy=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.34),
+ new THREE.MeshStandardMaterial({color:[0xc23b4e,0xe8a33d,0x2e7d6b,0x3a5a9c,0xe8d9ae][i],roughness:.7}));
+ toy.position.set(6.2+i*.5,.18,22.3+(i%2)*.5);toy.rotation.y=i*.6;scene.add(toy)}
+const drawTex=texture((g,w,h)=>{g.fillStyle='#efe6d0';g.fillRect(0,0,w,h);g.strokeStyle='#333';g.lineWidth=4;
+ g.strokeRect(60,90,130,100);g.beginPath();g.moveTo(50,90);g.lineTo(125,35);g.lineTo(200,90);g.stroke();
+ g.strokeStyle='#c9a227';g.beginPath();g.arc(205,45,22,0,7);g.stroke()},256,256,1,1);
+const drawing=new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshStandardMaterial({map:drawTex,roughness:.9}));
+drawing.position.set(10.65,2.2,24);drawing.rotation.y=-Math.PI/2;scene.add(drawing);
+makeTV(5.2,1.1,26.3,-Math.PI/2,1.25,.9,'broken');lantern(-2.8,2.9,16);lantern(2.8,2.9,21.5);lantern(0,3.1,27.6);
+let alleyWhispered=false;
 let tvTimer=0,tvWhispered=false;
 // Courtyard bench + pots
 box(7.8,.45,8,1, .18,3,wood);box(7.8,.22,6.8,.9,.45,.25,wood);box(7.8,.22,9.2,.9,.45,.25,wood);
@@ -322,6 +383,7 @@ const pageSnd=new Howl({src:['audio/page.wav'],volume:.9});
 const heartbeat=new Howl({src:['audio/heartbeat.wav'],loop:true,volume:0});
 const dawnSnd=new Howl({src:['audio/dawn.wav'],volume:.9});
 const tvStatic=new Howl({src:['audio/tv-static.wav'],loop:true,volume:0});
+const dripSnd=new Howl({src:['audio/drip.wav'],volume:.5});let dripTimer=4;
 let muted=localStorage.getItem('atlas-kasbah-muted')==='1';Howler.mute(muted);
 const whisperLines=['همس: «ارجع…»','همس: «المخطوط ديالي…»','همس: «سمعتيني؟»'];let whisperIdx=0;
 function whisperPlay(){whisper.play();message(whisperLines[whisperIdx++%whisperLines.length])}
@@ -490,7 +552,13 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('blur',()=>{joyReset();lookId=null;for(const k in keys)keys[k]=false});
 $('run').onclick=()=>{running=!running;$('run').style.background=running?'#7a1f1f':'#0008'};
 function near(x,z,d=2.2){return Math.hypot(camera.position.x-x,camera.position.z-z)<d}
+const doorPrompt=document.createElement('div');
+doorPrompt.style.cssText='position:fixed;bottom:24%;left:50%;transform:translateX(-50%);z-index:8;background:#000c;color:#ffdf9e;padding:9px 20px;border-radius:999px;font-size:18px;display:none;pointer-events:none';
+document.body.appendChild(doorPrompt);
 function interact(){
+ const vd=villageDoors.find(d=>near(d.x,d.z,2.4));
+ if(vd){vd.open=!vd.open;vd.collider.off=vd.open;creak.play();if(vd.open)whisperPlay();
+  message(vd.open?(vd.shower?'تحل باب الدوش':'تحل باب الدار… دخل اكتشف'):'تسد الباب');objective();saveGame();return}
  if(stage===0&&near(5,-7.6,2.6)){stage=1;pagesGot=1;page.visible=false;pageSnd.play();whisperPlay();message('لقيتي الصفحة الأولى');}
  else if(stage===1&&near(-4,2,2.8)){stage=2;key.visible=false;knock.play();message('خديتي المفتاح… شي حاجة دقات في البئر');}
  else if(stage===2&&near(0,10,3.4)){stage=3;gate.rotation.y=-1.15;gate.position.x=-2.1;gateCollider.off=true;creak.play();whisperPlay();message('الباب تحل… ولكن الهمس ما وقفش');}
@@ -529,6 +597,13 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(started){const tvDist=Math.hypot(camera.position.x-5.5,camera.position.z+11.7);
   tvStatic.volume(Math.max(0,Math.min(.34,1.15-tvDist*.16)));
   if(!tvWhispered&&stage>=4&&tvDist<3.6){tvWhispered=true;whisperPlay();message('التلفازة شاعلة… وشي حاجة كتتحرك في الشاشة')}}
+ if(started&&!alleyWhispered&&camera.position.z>19){alleyWhispered=true;whisperPlay();message('الزقاق ساكت… غير صراصير الليل والهمس')}
+ dripTimer-=dt;if(started&&dripTimer<=0){dripTimer=3+Math.random()*6;
+  if(camera.position.z>11||camera.position.z<-11){dripSnd.volume(.18+Math.random()*.25);dripSnd.play()}}
+ villageDoors.forEach(d=>{const target=d.open?1.85:d.ry;d.mesh.rotation.y+=(target-d.mesh.rotation.y)*Math.min(1,dt*7)});
+ if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));
+  doorPrompt.style.display=nd?'block':'none';
+  if(nd)doorPrompt.textContent=nd.open?'🚪 اضغط تفاعل باش تسد الباب':'🚪 اضغط تفاعل باش تحل الباب'}
  gateGlow.intensity=24+noise2D(t*5,99)*5;doorLight.material.opacity=.13+Math.abs(noise2D(t*3,7))*.07;
  fogSprites.forEach((sp,i)=>{sp.position.x+=Math.sin(t*.12+i)*dt*.25;if(sp.position.x>10)sp.position.x=-10});
  {const d=new THREE.Vector3();camera.getWorldDirection(d);

@@ -46,3 +46,29 @@ for(const [name,cols,start,yaw,done] of passages){
  assert.ok(done(q),`${name} blocked at x=${q.x.toFixed(2)} z=${q.z.toFixed(2)}`);
 }
 console.log('doorway audit OK');
+
+// Village alley: south through gate to dead end, and into neighbour house door.
+const alley=[C(-7,15.5,4,3.5),C(-7.5,23.5,3.5,3),C(7,15.5,4,3.5),C(0,28.4,8.5,.5),
+ C(4,22,.3,1),C(4,26,.3,1),C(11,24,.3,3),C(7.5,21,3.8,.3),C(7.5,27,3.8,.3)];
+let a={x:0,z:12};
+for(let i=0;i<360&&a.z<26.5;i++)a=stepPlayer(a,{x:0,y:1},{},Math.PI,3.6,1/60,alley);
+assert.ok(a.z>26.5,`alley walk blocked z=${a.z.toFixed(2)}`);
+let h={x:1.5,z:24};
+for(let i=0;i<240&&h.x<7;i++)h=stepPlayer(h,{x:1,y:0},{},0,3.6,1/60,alley);
+assert.ok(h.x>7,`neighbour house entry blocked x=${h.x.toFixed(2)}`);
+console.log('village alley audit OK');
+
+// Every village house enterable (door open) and exitable.
+const houses=[
+ ['west1',-7,15.5,8,7,1],['west2',-7.5,23.5,7,6,1],['east1',7,15.5,8,7,-1],['east2',7.5,24,7.6,6,-1]];
+for(const [name,x,z,sx,sz,face] of houses){
+ const fx=x+face*sx/2,seg=(sz-1.5)/2;
+ const cols=[C(x-face*sx/2,z,.3,sz/2),C(x,z-sz/2,sx/2,.3),C(x,z+sz/2,sx/2,.3),
+  C(fx,z-(.75+seg/2),.3,seg/2),C(fx,z+(.75+seg/2),.3,seg/2),C(fx,z,.35,.75,true)];
+ let q={x:fx+face*2.2,z};
+ for(let i=0;i<240&&Math.abs(q.x-x)>1;i++)q=stepPlayer(q,{x:-face,y:0},{},0,3.6,1/60,cols);
+ assert.ok(Math.abs(q.x-x)<=1,`${name} entry blocked x=${q.x.toFixed(2)}`);
+ for(let i=0;i<240&&Math.abs(q.x-fx)<2.2;i++)q=stepPlayer(q,{x:face,y:0},{},0,3.6,1/60,cols);
+ assert.ok(Math.abs(q.x-fx)>=2.2,`${name} exit blocked x=${q.x.toFixed(2)}`);
+}
+console.log('all houses enterable OK');
