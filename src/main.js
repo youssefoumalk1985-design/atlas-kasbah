@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, NoiseEffect, VignetteEffect, ChromaticAberrationEffect, SMAAEffect, FXAAEffect, GodRaysEffect } from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { inputVector, velocity, collide as collideAt } from './movement.js';
@@ -9,21 +7,27 @@ import { createNoise2D } from 'simplex-noise';
 const noise2D=createNoise2D();
 
 const $ = id => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Auto quality: phones/weak devices start on Normal (smooth), desktop High.
+// Youssef's phone lagged/exited on High+AO+SMAA at 1.5x pixel ratio.
+const weakDevice=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+const phoneLike=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent);
+let quality=(()=>{const q=localStorage.getItem('atlas-kasbah-quality');return q===null?(phoneLike||weakDevice?0:1):Math.min(2,Math.max(0,+q||0))})();
+const renderer = new THREE.WebGLRenderer({ antialias:quality===0, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio,quality===0?1.25:quality===1?1.5:2));
+renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;renderer.shadowMap.autoUpdate=false; renderer.shadowMap.type = quality===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-{const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.14} scene.background = new THREE.Color(0x050914); scene.fog = new THREE.FogExp2(0x0a0f1a, .042);
+if(quality>=1){const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.14;pmrem.dispose()} scene.background = new THREE.Color(0x050914); scene.fog = new THREE.FogExp2(0x0a0f1a, .042);
 const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, .1, 220); camera.position.set(0,1.7,8.5);
 
-function texture(draw,w=512,h=512,rx=2,ry=2){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function texture(draw,w=512,h=512,rx=2,ry=2){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 const mudTex=texture((g,w,h)=>{g.fillStyle='#6b4a33';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=`rgba(${40+Math.random()*90},${25+Math.random()*55},${15+Math.random()*35},.35)`;g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,1+Math.random()*3)}g.strokeStyle='#3d281b';for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}},512,512,3,2);
 const groundTex=texture((g,w,h)=>{g.fillStyle='#2c241d';g.fillRect(0,0,w,h);for(let i=0;i<12000;i++){g.fillStyle=`rgba(${70+Math.random()*80},${55+Math.random()*60},${35+Math.random()*40},.4)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}},512,512,8,8);
 const woodTex=texture((g,w,h)=>{g.fillStyle='#4a2d1b';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.strokeStyle=`rgba(20,10,5,${.25+Math.random()*.4})`;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+8,h*.3,x-8,h*.6,x,h);g.stroke()}},256,512,1,1);
 const zelligeTex=texture((g,w,h)=>{const cols=['#274f52','#3a6466','#a99a76','#2c4152','#b8b2a2'];for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=cols[(x+y)%cols.length];g.fillRect(x*64,y*64,64,64);g.strokeStyle='#111';g.strokeRect(x*64,y*64,64,64);g.save();g.translate(x*64+32,y*64+32);g.rotate(Math.PI/4);g.strokeStyle='#f2e7c9';g.strokeRect(-18,-18,36,36);g.restore()}},512,512,2,2);
 const texLoader=new THREE.TextureLoader();
-function pbr(name,rx,ry){const load=(kind,srgb)=>{const t=texLoader.load(`textures/${name}_${kind}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
+function pbr(name,rx,ry){const load=(kind,srgb)=>{const t=texLoader.load(`textures/${name}_${kind}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
  return {map:load('diff',true),normalMap:load('nor'),roughnessMap:load('rough'),roughness:1,normalScale:new THREE.Vector2(1.45,1.45)}}
 const mud=new THREE.MeshStandardMaterial({...pbr('wall',3,2),color:0xa8876b,roughness:.98});
 const darkMud=new THREE.MeshStandardMaterial({...pbr('wall',2,2),color:0x77675a,roughness:1});
@@ -143,8 +147,8 @@ for(const [tx,tz] of [[-9,-11],[9,-11],[-9,11],[9,11]]){
   new THREE.MeshStandardMaterial({map:bandTex,roughness:1}));
  band.position.set(tx,8.6,tz);scene.add(band)}
 const hemiLight=new THREE.HemisphereLight(0x5d6f96,0x201409,.42);scene.add(hemiLight);
-const moonLight=new THREE.DirectionalLight(0xbdd0ff,1.1);moonLight.position.copy(moon.position);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);scene.add(moonLight);
-const lamp=new THREE.PointLight(0xffb45e,18,13,1.8);lamp.position.set(0,2.6,-6);lamp.castShadow=true;scene.add(lamp);
+const moonLight=new THREE.DirectionalLight(0xbdd0ff,1.1);moonLight.position.copy(moon.position);moonLight.castShadow=true;moonLight.shadow.mapSize.set(1024,1024);scene.add(moonLight);
+const lamp=new THREE.PointLight(0xffb45e,18,13,1.8);lamp.position.set(0,2.6,-6);lamp.castShadow=quality===2;scene.add(lamp);
 const torch=new THREE.SpotLight(0xffe2b0,38,24,.52,.85,1.4);torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);scene.add(torch,torch.target);
 const torchHot=new THREE.SpotLight(0xfff3d0,70,26,.2,.45,1.3);scene.add(torchHot,torchHot.target);
 let torchOn=true;
@@ -259,7 +263,7 @@ function lantern(x,y,z){cyl(x,y+.85,z,.015,.015,1.1,iron,6);
  gl.scale.set(2.6,2.6,1);gl.position.set(x,y,z);scene.add(gl)}
 lantern(0,3.4,-15);lantern(-4,3.4,-23);lantern(4,3.4,-23);lantern(0,3.4,-31);lantern(-6.5,3.9,6.5);lantern(-6,3.6,-4);lantern(6,3.6,-4);
 // Guest room: warm lantern light/shadows, ceiling beams, zellige wainscot, plaster panels
-const guestLamp=new THREE.PointLight(0xffa050,15,14,1.7);guestLamp.position.set(-2,2.9,-15);guestLamp.castShadow=true;guestLamp.shadow.mapSize.set(512,512);scene.add(guestLamp);
+const guestLamp=new THREE.PointLight(0xffa050,15,14,1.7);guestLamp.position.set(-2,2.9,-15);guestLamp.castShadow=quality===2;guestLamp.shadow.mapSize.set(512,512);scene.add(guestLamp);
 for(const z of[-12.6,-15,-17.4])box(0,5.75,z,17.6,.32,.42,wood);
 for(const [x,z,w,ry] of [[-8.45,-15,7.6,Math.PI/2],[8.45,-15,7.6,-Math.PI/2],[0,-18.45,17,0],[-5.75,-11.55,6.5,Math.PI],[5.75,-11.55,6.5,Math.PI]]){
  const wains=new THREE.Mesh(new THREE.PlaneGeometry(w,1.05),zelligeMatFor(w,1.05));
@@ -499,7 +503,7 @@ const friendHead=new THREE.Group();friendHead.position.set(0,1.47,-.24);friendHe
 fmesh(new THREE.CylinderGeometry(.08,.1,.3,12),skinMat,0,1.3,-.22,-.16); // neck
 const skull=new THREE.Mesh(new THREE.SphereGeometry(.215,24,18),skinMat);
 skull.scale.set(.88,1.08,.94);skull.castShadow=true;friendHead.add(skull);
-const friendFaceTex=texLoader.load('friend-face.png');friendFaceTex.colorSpace=THREE.SRGBColorSpace;friendFaceTex.anisotropy=8;
+const friendFaceTex=texLoader.load('friend-face.png');friendFaceTex.colorSpace=THREE.SRGBColorSpace;friendFaceTex.anisotropy=4;
 const friendFace=new THREE.Mesh(
  new THREE.CylinderGeometry(.2,.185,.42,24,1,true,-.88,1.76),
  new THREE.MeshStandardMaterial({map:friendFaceTex,roughness:.65,transparent:true,side:THREE.DoubleSide}));
@@ -807,7 +811,6 @@ const wrist=vm(new THREE.CapsuleGeometry(.046,.17,5,14),handSkin,.105,-.14,.26,.
 const sleeve=vm(new THREE.CylinderGeometry(.078,.098,.34,18),new THREE.MeshStandardMaterial({color:0x2b3444,roughness:.95}),.19,-.27,.4,1.08,0,-.6);
 viewModel.scale.setScalar(.88);
 viewModel.traverse(o=>{o.frustumCulled=false});
-const vmFill=new THREE.PointLight(0xffdfb8,.55,1.6,1.6);vmFill.position.set(-.12,.14,.12);camera.add(vmFill);
 let prevYaw=0,prevPitch=0,swayX=0,swayY=0;
 
 
@@ -817,33 +820,37 @@ const bvhMeshes=[];scene.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.posit
 const raycaster=new THREE.Raycaster();let rayTimer=0,wallDist=12;
 // Collision is simple AABB (collide()) — no physics engine needed.
 
-let composer=null,ao=null,smaa=null,fxaa=null,godRays=null,bloom=null;
-try{
-composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType});
-composer.addPass(new RenderPass(scene,camera));
-ao=new N8AOPostPass(scene,camera,innerWidth,innerHeight);ao.configuration.aoRadius=2.2;ao.configuration.intensity=2.4;composer.addPass(ao);
-bloom=new BloomEffect({intensity:.55,luminanceThreshold:.55});
-smaa=new SMAAEffect();fxaa=new FXAAEffect();
-godRays=new GodRaysEffect(camera,moon,{density:.96,decay:.92,weight:.32,exposure:.34,samples:40,clampMax:1});
-composer.addPass(new EffectPass(camera,bloom,new NoiseEffect({premultiply:true}),new VignetteEffect({offset:.22,darkness:.72}),new ChromaticAberrationEffect({offset:new THREE.Vector2(.00035,.00035)}),smaa,fxaa,godRays));
-}catch(e){console.warn('Postprocessing off',e);composer=null}
+let composer=null,ao=null,smaa=null,fxaa=null,godRays=null,bloom=null,postLoading=false;
+async function initPost(){if(composer||postLoading||quality===0)return;postLoading=true;
+ try{const [{EffectComposer,RenderPass,EffectPass,BloomEffect,NoiseEffect,VignetteEffect,ChromaticAberrationEffect,SMAAEffect,FXAAEffect,GodRaysEffect},{N8AOPostPass}]=
+  await Promise.all([import('postprocessing'),import('n8ao')]);
+ composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType});
+ composer.addPass(new RenderPass(scene,camera));
+ ao=new N8AOPostPass(scene,camera,innerWidth,innerHeight);ao.configuration.aoRadius=2.2;ao.configuration.intensity=2.4;
+ ao.configuration.halfRes=true;ao.setQualityMode('Performance');composer.addPass(ao);
+ bloom=new BloomEffect({intensity:.55,luminanceThreshold:.55});
+ smaa=new SMAAEffect();fxaa=new FXAAEffect();
+ godRays=new GodRaysEffect(camera,moon,{density:.96,decay:.92,weight:.32,exposure:.34,samples:40,clampMax:1});
+ composer.addPass(new EffectPass(camera,bloom,new NoiseEffect({premultiply:true}),new VignetteEffect({offset:.22,darkness:.72}),smaa,fxaa,godRays));
+ setQuality();
+ }catch(e){console.warn('Postprocessing off',e);composer=null}postLoading=false}
 
-const wind=new Howl({src:['audio/wind.wav'],loop:true,volume:.35});
-const whisper=new Howl({src:['audio/whisper.wav'],volume:.8});
-const knock=new Howl({src:['audio/knock.wav'],volume:.9});
-const night=new Howl({src:['audio/night.wav'],loop:true,volume:.13});
-const stepSnd=new Howl({src:['audio/step.wav'],volume:.5});
-const creak=new Howl({src:['audio/creak.wav'],volume:.8});
-const successSnd=new Howl({src:['audio/success.wav'],volume:.8});
-const failSnd=new Howl({src:['audio/fail.wav'],volume:.7});
-const pageSnd=new Howl({src:['audio/page.wav'],volume:.9});
-const heartbeat=new Howl({src:['audio/heartbeat.wav'],loop:true,volume:0});
-const dawnSnd=new Howl({src:['audio/dawn.wav'],volume:.9});
-const tvStatic=new Howl({src:['audio/tv-static.wav'],loop:true,volume:0});
-const snoreSnd=new Howl({src:['audio/snore.wav'],volume:.6});
+const wind=new Howl({src:['audio/wind.mp3'],loop:true,volume:.35});
+const whisper=new Howl({src:['audio/whisper.mp3'],volume:.8});
+const knock=new Howl({src:['audio/knock.mp3'],volume:.9});
+const night=new Howl({src:['audio/night.mp3'],loop:true,volume:.13});
+const stepSnd=new Howl({src:['audio/step.mp3'],volume:.5});
+const creak=new Howl({src:['audio/creak.mp3'],volume:.8});
+const successSnd=new Howl({src:['audio/success.mp3'],volume:.8});
+const failSnd=new Howl({src:['audio/fail.mp3'],volume:.7});
+const pageSnd=new Howl({src:['audio/page.mp3'],volume:.9});
+const heartbeat=new Howl({src:['audio/heartbeat.mp3'],loop:true,volume:0});
+const dawnSnd=new Howl({src:['audio/dawn.mp3'],volume:.9});
+const tvStatic=new Howl({src:['audio/tv-static.mp3'],loop:true,volume:0});
+const snoreSnd=new Howl({src:['audio/snore.mp3'],volume:.6});
 const achrafVoice=new Howl({src:['audio/achraf-voice.mp3'],volume:1});
 achrafVoice.pos(2.62,1.55,20.1);achrafVoice.pannerAttr({panningModel:'HRTF',distanceModel:'inverse',refDistance:1.6,maxDistance:14,rolloffFactor:1.1});
-const dripSnd=new Howl({src:['audio/drip.wav'],volume:.5});let dripTimer=4;
+const dripSnd=new Howl({src:['audio/drip.mp3'],volume:.5});let dripTimer=4;
 let muted=localStorage.getItem('atlas-kasbah-muted')==='1';Howler.mute(muted);
 const whisperLines=['همس: «ارجع…»','همس: «المخطوط ديالي…»','همس: «سمعتيني؟»'];let whisperIdx=0;
 function whisperPlay(){whisper.play();message(whisperLines[whisperIdx++%whisperLines.length])}
@@ -929,7 +936,7 @@ function applyLang(){document.documentElement.lang=lang;document.documentElement
  document.querySelector('#puzzle p').textContent=tr('سمع الدقات… وعاود نفس الترتيب');
  $('closePuzzle').textContent=tr('إغلاق');$('introSkip').textContent=tr('تخطي ⏭');$('ovClose').textContent=tr('إغلاق');setQuality();if(started)objective();}
 
-let started=false,yaw=0,pitch=0,move={x:0,y:0},running=false,battery=100,stage=0,quality=1;
+let started=false,yaw=0,pitch=0,move={x:0,y:0},running=false,battery=100,stage=0;
 const objectives=[
 'الفصل 1 · الكنز: ابحث عن أول صفحة من خريطة الكنز قرب الباب الخشبي الأيمن',
 'الصفحة تقول: «المفتاح نائم فوق الماء». اذهب إلى البئر',
@@ -956,11 +963,30 @@ function applyStage(){
 function objective(){ $('objective').textContent='🎯 '+tr(objectives[Math.min(stage,objectives.length-1)]); applyStage(); }
 let msgTimer;function message(t,ms=3200){const m=$('msg');m.textContent=tr(t);m.style.display='block';clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.style.display='none',ms)}
 let baseRatio=1,adaptRatio=1;
-function setQuality(){const ratios=[1,Math.min(devicePixelRatio,1.5),Math.min(devicePixelRatio,2)];baseRatio=ratios[quality];adaptRatio=baseRatio;renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight);
- if(ao)ao.enabled=quality>=1;if(ao)ao.configuration.intensity=quality===2?3:2.2;if(smaa)smaa.enabled=quality>=1;if(fxaa)fxaa.enabled=quality===0;if(godRays)godRays.enabled=quality===2;
- if(bloom)bloom.intensity=[.35,.55,.8][quality];dust.visible=quality>=1;dust.material.opacity=quality===2?.7:.5;
+function setQuality(){localStorage.setItem('atlas-kasbah-quality',quality);
+ const ratios=[Math.min(devicePixelRatio,1.25),Math.min(devicePixelRatio,1.5),Math.min(devicePixelRatio,2)];
+ baseRatio=ratios[quality];adaptRatio=baseRatio;renderer.setPixelRatio(adaptRatio);
+ renderer.shadowMap.type=quality===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+ moonLight.castShadow=quality>=1;lamp.castShadow=guestLamp.castShadow=quality===2;
+ torch.castShadow=quality>=1||!weakDevice;
+ const ts=[512,1024,2048][quality];torch.shadow.mapSize.set(ts,ts);
+ if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}
+ if(quality>=1)initPost();
+ if(ao){ao.enabled=quality>=1;ao.configuration.intensity=quality===2?3:2.2;ao.setQualityMode(quality===2?'Medium':'Performance')}
+ if(smaa)smaa.enabled=quality===2;if(fxaa)fxaa.enabled=quality===1;if(godRays)godRays.enabled=quality===2;
+ if(bloom)bloom.intensity=[0,.55,.8][quality];
+ dust.visible=quality>=1;dust.material.opacity=quality===2?.7:.5;
  moonShaft.visible=lampShaft.visible=quality>=1;moonShaft.material.opacity=quality===2?.08:.05;
- torch.shadow.mapSize.set(quality===2?2048:1024,quality===2?2048:1024);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}$('quality').textContent='03 \u00a0 '+tr('الجودة')+': '+[tr('عادية'),tr('عالية'),'Full HD'][quality]}
+ composer?.setSize(innerWidth,innerHeight);
+ $('quality').textContent='03 \u00a0 '+tr('الجودة')+': '+[tr('عادية'),tr('عالية'),'Full HD'][quality]}
+// Normal quality (phones): strip per-fragment cost before first compile —
+// decorative point lights + IBL env + clearcoat are what cook weak GPUs.
+// Switching to High later keeps this until reload (menu quality + restart).
+if(quality===0){scene.environment=null;
+ const drop=[];scene.traverse(o=>{if(o.isPointLight&&o!==lamp)drop.push(o);
+  if(o.isMesh&&o.material?.isMeshPhysicalMaterial)o.material=new THREE.MeshStandardMaterial({color:o.material.color,roughness:.15,metalness:.6,transparent:o.material.transparent,opacity:o.material.opacity})});
+ drop.forEach(l=>l.parent?.remove(l));
+ scene.traverse(o=>{if(o.isMesh&&o.castShadow&&(o.geometry?.boundingSphere?.radius||0)<1.5)o.castShadow=false});}
 setQuality();
 $('quality').onclick=()=>{quality=(quality+1)%3;setQuality()};
 $('lang').onclick=()=>{lang=lang==='ar'?'fr':lang==='fr'?'en':'ar';localStorage.setItem('atlas-kasbah-lang',lang);applyLang()};
@@ -1066,17 +1092,31 @@ function interact(){
 }
 $('interact').onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact()});
 function collide(p){return collideAt(p,colliders)}
+// Distance culling: fog hides everything past ~55m, so don't draw it.
+const noCull=new Set([sky,moon,ground,secretDoor,zellige,moonShaft,lampShaft,beamCone,beamCore,doorLight]);
+const cullList=[];scene.traverse(o=>{if((o.isMesh||o.isSprite)&&!noCull.has(o)){
+ let a=o,skip=false;while(a){if(a===friend||a===jinn||a===camera)skip=true;a=a.parent}
+ if(skip)return;const p=new THREE.Vector3();o.getWorldPosition(p);
+ const r=o.geometry?.boundingSphere?.radius||0;
+ if(o.isSprite||r>1.1)cullList.push({o,x:p.x,z:p.z,d:o.isSprite?32:(p.y>4?90:46)})}});
+let cullTimer=0;
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();saveGame();
+ message('وقع مشكل في الرسوميات… كنعاودو التحميل',6000);setTimeout(()=>location.reload(),1200)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)saveGame()});
+const _dir=new THREE.Vector3(),_aim=new THREE.Vector3(),_lens=new THREE.Vector3(),_beam=new THREE.Vector3(),_mid=new THREE.Vector3();
 const clock=new THREE.Clock();let frameMs=16,adaptTimer=0,saveTimer=0,stepTimer=0;const vel={x:0,z:0};let bobPhase=0;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+function animate(){requestAnimationFrame(animate);
+ if(!started){clock.getDelta();return} // menu is a photo; no 3D render behind it
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(started&&!paused){const {f,s}=inputVector(move,keys);const speed=(running||keys.shift)?6.2:3.6;const v=velocity(f,s,yaw,speed);
   vel.x+=(v.x-vel.x)*Math.min(1,dt*10);vel.z+=(v.z-vel.z)*Math.min(1,dt*10);
   camera.position.x+=vel.x*dt;camera.position.z+=vel.z*dt;collide(camera.position);
   bobPhase+=Math.hypot(vel.x,vel.z)*dt*1.9;camera.position.y=1.7+Math.sin(bobPhase)*.045*Math.min(1,Math.hypot(vel.x,vel.z)/3);if(torchOn)battery=Math.max(12,battery-dt*.05);
-  heartbeat.volume(camera.position.z<-27?.55:0);$('battery').textContent='🔦 '+Math.round(battery)+'%';}
+  heartbeat.volume(camera.position.z<-27?.55:0);const bp=Math.round(battery);if(bp!==animate._bp){animate._bp=bp;$('battery').textContent='🔦 '+bp+'%'}}
  camera.rotation.set(pitch,yaw,0,'YXZ');
- const dir=new THREE.Vector3();camera.getWorldDirection(dir);
- const aimPoint=camera.position.clone().addScaledVector(dir,VM_AIM);
- const lensPos=new THREE.Vector3();lensAnchor.getWorldPosition(lensPos);
+ const dir=_dir;camera.getWorldDirection(dir);
+ const aimPoint=_aim.copy(camera.position).addScaledVector(dir,VM_AIM);
+ const lensPos=_lens;lensAnchor.getWorldPosition(lensPos);
  torch.position.copy(lensPos);torch.target.position.copy(aimPoint);
  torchHot.position.copy(lensPos);torchHot.target.position.copy(aimPoint);
  const flick=(jinn.visible&&jinnActive>0)?(Math.random()<.3?.15:.55+Math.random()*.5):battery<32?(Math.random()<.12?.25:.75+Math.random()*.35):(.94+noise2D(t*2.2,0)*.06);
@@ -1092,7 +1132,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   Math.atan2(VM_POS.x,VM_AIM)-swayX*.35,Math.sin(bobPhase*.5)*.015*Math.min(1,spd/3));
  scene.fog.density=.032+noise2D(t*.07,10)*.007;
  dust.position.x=noise2D(t*.11,20)*.6;dust.position.z=noise2D(t*.09,30)*.6;
- rayTimer+=dt;if(rayTimer>.12){rayTimer=0;raycaster.setFromCamera({x:0,y:0},camera);const hit=raycaster.intersectObjects(bvhMeshes,false)[0];wallDist=hit?hit.distance:12;
+ rayTimer+=dt;if(quality>=1&&rayTimer>.25){rayTimer=0;raycaster.setFromCamera({x:0,y:0},camera);const hit=raycaster.intersectObjects(bvhMeshes,false)[0];wallDist=hit?hit.distance:12;
   torch.angle=THREE.MathUtils.clamp(.34+wallDist*.018,.36,.55);$('cross').style.transform=`translate(-50%,-50%) scale(${wallDist<3?1.7:1})`}
  saveTimer+=dt;if(started&&saveTimer>5){saveTimer=0;saveGame()}
  extraPages.forEach((p,i)=>{if(p.visible)p.rotation.y+=dt*.6});batteries.forEach(b=>{if(b.visible&&started&&near(b.position.x,b.position.z,1.3)){b.visible=false;battery=Math.min(100,battery+70);message('بطارية جديدة +70%')}});lanternCores.forEach((c,i)=>{const f=.9+noise2D(t*6,i*10)*.18;c.scale.setScalar(f)});
@@ -1124,7 +1164,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   friendMouth.scale.y=speaking?.18+Math.abs(Math.sin(t*11)+Math.sin(t*17.7)*.6)*.55:.18;
   jaw.position.y=-.17-(speaking?Math.abs(Math.sin(t*11))*.018:0);
   Howler.pos(camera.position.x,camera.position.y,camera.position.z);
-  const ld=new THREE.Vector3();camera.getWorldDirection(ld);Howler.orientation(ld.x,ld.y,ld.z,0,1,0);
+  const ld=_dir;camera.getWorldDirection(ld);Howler.orientation(ld.x,ld.y,ld.z,0,1,0);
   snoreTimer-=dt;
   if(started&&friendAwake<=0&&snoreTimer<=0){snoreTimer=6+Math.random()*4;
    const fd=Math.hypot(camera.position.x-2.62,camera.position.z-20.1);
@@ -1151,22 +1191,25 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   else jinn.visible=false}
  gateGlow.intensity=24+noise2D(t*5,99)*5;doorLight.material.opacity=.13+Math.abs(noise2D(t*3,7))*.07;
  fogSprites.forEach((sp,i)=>{sp.position.x+=Math.sin(t*.12+i)*dt*.25;if(sp.position.x>10)sp.position.x=-10});
- {const beamDir=aimPoint.clone().sub(lensPos).normalize();
-  const beamMid=lensPos.clone().addScaledVector(beamDir,1.15+3.2);
+ {const beamDir=_beam.copy(aimPoint).sub(lensPos).normalize();
+  const beamMid=_mid.copy(lensPos).addScaledVector(beamDir,1.15+3.2);
   beamCone.position.copy(beamMid);
   beamCone.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),beamDir);
   beamCone.visible=started&&torchOn&&battery>10;
   beamCore.position.copy(beamMid);beamCore.quaternion.copy(beamCone.quaternion);
   beamCore.visible=beamCone.visible;beamCone.material.uniforms.uFlick.value=flick;beamCore.material.uniforms.uFlick.value=flick;}innerLamp.intensity=13+Math.sin(t*9)*2;cellarLamp.intensity=9+Math.sin(t*7+2)*2;lamp.intensity=16+Math.sin(t*11)*2+Math.random()*2;page.rotation.y+=dt*.7;key.rotation.y+=dt*1.4;key.position.y=1.25+Math.sin(t*2)*.06;water.material.roughness=.04+Math.abs(Math.sin(t*.7))*.05;water.position.y=.75+Math.sin(t*1.3)*.008;
  dust.rotation.y=Math.sin(t*.05)*.02;dust.position.y=Math.sin(t*.35)*.12;
- frameMs=frameMs*.95+dt*1000*.05;adaptTimer+=dt;
- if(adaptTimer>2){adaptTimer=0;const fps=1000/Math.max(frameMs,1);
-  if(fps<28&&adaptRatio>baseRatio*.62){adaptRatio=Math.max(baseRatio*.62,adaptRatio*.85);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}
-  else if(fps>55&&adaptRatio<baseRatio){adaptRatio=Math.min(baseRatio,adaptRatio*1.12);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}}
- if(composer)composer.render(dt);else renderer.render(scene,camera);
+ cullTimer+=dt;if(cullTimer>.4){cullTimer=0;for(const c of cullList){const dx=c.x-camera.position.x,dz=c.z-camera.position.z;c.o.visible=dx*dx+dz*dz<c.d*c.d}}
+ frameMs=frameMs*.92+dt*1000*.08;adaptTimer+=dt;
+ if(adaptTimer>1.2){adaptTimer=0;const fps=1000/Math.max(frameMs,1);
+  if(fps<30&&adaptRatio>.7){adaptRatio=Math.max(.7,adaptRatio*.82);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}
+  else if(fps<24&&ao&&ao.enabled){ao.enabled=false;if(bloom)bloom.intensity=0;moonLight.castShadow=false}
+  else if(fps>55&&adaptRatio<baseRatio){adaptRatio=Math.min(baseRatio,adaptRatio*1.1);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}}
+ renderer.shadowMap.needsUpdate=(animate._f=(animate._f||0)+1)%2===0;
+ if(composer&&quality>=1)composer.render(dt);else renderer.render(scene,camera);
 }
 applyLang();animate();
-if(new URLSearchParams(location.search).has('debug'))window.__kasbah={camera,
+if(new URLSearchParams(location.search).has('debug'))window.__kasbah={camera,renderer,scene,quality:()=>quality,
  set:(x,z,y=0,p=0,st)=>{camera.position.set(x,1.7,z);yaw=y;pitch=p;if(st!==undefined){stage=st;objective()}},
  start:()=>{if(!started)begin(false)}};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer?.setSize(innerWidth,innerHeight)});
