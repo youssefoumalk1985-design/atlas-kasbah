@@ -303,7 +303,7 @@ function interact(){
 $('interact').onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact()});
 function collide(p){for(const c of colliders){if(c.off)continue;const dx=p.x-c.x,dz=p.z-c.z;if(Math.abs(dx)<c.hx+.45&&Math.abs(dz)<c.hz+.45){if(Math.abs(dx)/(c.hx+.45)>Math.abs(dz)/(c.hz+.45))p.x=c.x+Math.sign(dx||1)*(c.hx+.45);else p.z=c.z+Math.sign(dz||1)*(c.hz+.45)}}p.x=Math.max(-13,Math.min(13,p.x));p.z=Math.max(-40,Math.min(16,p.z))}
 const clock=new THREE.Clock();let frameMs=16,adaptTimer=0,saveTimer=0,stepTimer=0;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;world?.step();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(started&&!paused){let f=move.y,s=move.x;if(keys.w)f+=1;if(keys.s)f-=1;if(keys.a)s-=1;if(keys.d)s+=1;const speed=(running||keys.shift)?6.2:3.4;const sin=Math.sin(yaw),cos=Math.cos(yaw);camera.position.x+=(s*cos-f*sin)*speed*dt;camera.position.z+=(-s*sin-f*cos)*speed*dt;collide(camera.position);camera.position.y=1.7+Math.sin(t*8)*((Math.abs(f)+Math.abs(s))?.025:0);battery=Math.max(8,battery-dt*.55);
   stepTimer-=dt;if((Math.abs(f)+Math.abs(s))>.2&&stepTimer<=0){stepSnd.rate(running?1.25:.9+Math.random()*.15);stepSnd.play();stepTimer=running?.34:.48}
   heartbeat.volume(camera.position.z<-27?.55:0);$('battery').textContent='🔦 '+Math.round(battery)+'%';}
