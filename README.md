@@ -1,7 +1,7 @@
 # 🏰 قصبة الأطلس — Atlas Kasbah
 
 [![Play online](https://img.shields.io/badge/🎮_العب_مباشرة-atlas--kasbah.pages.dev-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://atlas-kasbah.pages.dev)
-[![APK](https://img.shields.io/badge/📱_Android_APK-v1.4.1-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
+[![APK](https://img.shields.io/badge/📱_Android_APK-v1.4.2-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
 [![GitHub](https://img.shields.io/badge/GitHub-youssefoumalk1985--design-181717?style=for-the-badge&logo=github)](https://github.com/youssefoumalk1985-design)
 
 **لعبة رعب نفسية مغربية من تطوير [Youssef Oumalk](https://github.com/youssefoumalk1985-design)** — في قلب جبال الأطلس الكبير، قصبة مهجورة، باب تسد موراك، وهمسات كتحذرك: «ارجع… المخطوط ماشي ديالك». جمع 7 صفحات ديال المخطوط وحل ألغاز القصبة قبل الفجر باش تخرج.
@@ -64,6 +64,7 @@ Cloudflare Pages build settings: build command `npm ci && ./tools/restore-assets
 
 - نماذج وخامات PBR حقيقية CC0 من [Poly Haven](https://polyhaven.com): Clay Plaster (الحيطان)، Oak Wood Planks (الأبواب)، Brown Mud Dry (الأرض)، ونماذج wooden_lantern_01 وwooden_table_02 وceramic_vase_01 — رخصة CC0. صورة القائمة مولّدة بالذكاء الاصطناعي.
 - أفكار جرافيك مستلهمة من cktang88/3d-fps وHuberyLL/ponlai (MIT) — بلا نسخ كود ولا أصول.
+- Three.js + RoomEnvironment وpostprocessing وn8ao (MIT/Zlib)، Howler.js (MIT). أفكار شيدر (fresnel/fog) مستلهمة من GDQuest Godot Shaders (MIT) ومعاد تنفيذها في GLSL. طريقة التحقق بالصور مستلهمة من HKUDS/Game-Anything (MIT) بلا تشغيل أدواته. Kenney (CC0) قيّم وما تستعملش حيث أسلوبه كرتوني. أيقونة اللعبة مولّدة بالذكاء الاصطناعي.
 - كل الأصول الأخرى أصلية وإجرائية، والصوت الراوي مولّد آليا.
 
 ## 👨‍💻 مشاريع أخرى / Other projects by Youssef Oumalk
@@ -73,4 +74,4 @@ Cloudflare Pages build settings: build command `npm ci && ./tools/restore-assets
 
 ---
 
-**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.4.1
+**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.4.2
