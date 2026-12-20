@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Restore binary assets
-        run: ./tools/restore-assets.sh
+        run: bash tools/restore-assets.sh
       - name: Build web game
         run: |
           npm ci
