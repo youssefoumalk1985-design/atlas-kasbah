@@ -162,12 +162,18 @@ box(-5,3,-33,8,6,1);box(6.5,3,-33,5,6,1);           // cellar partition, gap x=2
 for(const z of [-15,-23,-30,-36])box(0,6.2,z,19,.5,1.2,wood); // ceiling beams
 const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,5),new THREE.MeshStandardMaterial({color:0x6d1f24,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(-4,.02,-15);rug.receiveShadow=true;scene.add(rug);
 const rug2=rug.clone();rug2.position.set(4,.02,-23);scene.add(rug2);
-// Mirrors with a light beam
+// Mirrors with a light beam — ry is the inward facing direction of each mirror
 const mirrors=[];
+const mirrorFrameMat=new THREE.MeshStandardMaterial({color:0x9a742f,metalness:.65,roughness:.38,emissive:0x2a1a04,emissiveIntensity:.7});
 for(const [x,z,ry] of [[8.4,-21,-Math.PI/2],[4,-26.4,0],[-1,-21,Math.PI/2]]){
- const fr=box(x,2,z,.18,3,1.6,wood);fr.rotation.y=ry;
- const mir=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.7),new THREE.MeshStandardMaterial({color:0xbdd3e6,metalness:1,roughness:.05,emissive:0x1a2a3a}));
- mir.position.set(x,2,z);mir.rotation.y=ry+Math.PI/2;scene.add(mir);mirrors.push(mir);
+ const nx=Math.sin(ry),nz=Math.cos(ry);
+ const fr=new THREE.Mesh(new THREE.BoxGeometry(2.05,3.45,.18),mirrorFrameMat);
+ fr.position.set(x,2,z);fr.rotation.y=ry;fr.castShadow=fr.receiveShadow=true;scene.add(fr);
+ colliders.push({x,z,hx:Math.abs(nx)>.5?.16:1.05,hz:Math.abs(nx)>.5?1.05:.16});
+ const mir=new THREE.Mesh(new THREE.PlaneGeometry(1.7,3.1),new THREE.MeshStandardMaterial({color:0xa9bfd2,metalness:.9,roughness:.08,emissive:0x273d55,emissiveIntensity:.65,side:THREE.DoubleSide}));
+ mir.position.set(x+nx*.13,2,z+nz*.13);mir.rotation.y=ry;scene.add(mir);mirrors.push(mir);
+ const halo=new THREE.Mesh(new THREE.PlaneGeometry(2.5,3.9),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.24,blending:THREE.AdditiveBlending,depthWrite:false}));
+ halo.position.set(x+nx*.17,2,z+nz*.17);halo.rotation.y=ry;scene.add(halo);
 }
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,9,8),new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.0}));
 beam.position.set(4,2.2,-23);beam.rotation.z=Math.PI/2.3;scene.add(beam);
