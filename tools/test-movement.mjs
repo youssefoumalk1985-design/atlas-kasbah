@@ -28,3 +28,21 @@ for (let i = 0; i < 120; i++) p = stepPlayer(p, { x: 0.7, y: 0.7 }, {}, 0, 3.4, 
 assert.ok(p.z > -1.1 && p.x > 2, `slides along wall x=${p.x.toFixed(2)} z=${p.z.toFixed(2)}`);
 
 console.log('movement self-test OK');
+
+// Doorway audit: walk through every passage (colliders mirror src/main.js geometry;
+// high lintels/beams add no collider, opened doors are off).
+const C=(x,z,hx,hz,off)=>({x,z,hx,hz,off});
+const passages=[
+ ['south gate (open)',[C(-6,11,3.5,.5),C(6,11,3.5,.5),C(0,11,2.3,.175,true)],{x:0,z:8.5},Math.PI,p=>p.z>13.5],
+ ['secret door (open)',[C(-6,-11,3.5,.5),C(6,-11,3.5,.5),C(0,-11,1.5,.15,true)],{x:0,z:-8},0,p=>p.z<-13.5],
+ ['guest->mirror',[C(-5,-19,4,.5),C(6.5,-19,2.5,.5),C(.95,-19,.16,.25),C(4.05,-19,.16,.25)],{x:2.5,z:-16.5},0,p=>p.z<-21.5],
+ ['mirror->tower',[C(5,-27,4,.5),C(-6.5,-27,2.5,.5),C(-4.05,-27,.16,.25),C(-.95,-27,.16,.25)],{x:-2.5,z:-24.5},0,p=>p.z<-29.5],
+ ['tower->cellar',[C(-5,-33,4,.5),C(6.5,-33,2.5,.5),C(.95,-33,.16,.25),C(4.05,-33,.16,.25)],{x:2.5,z:-30.5},0,p=>p.z<-35.5],
+ ['final altar approach',[C(0,-36.8,1.5,.6),C(0,-37.6,2.3,.175,true),C(0,-38,9.5,.5)],{x:0,z:-34},0,p=>p.z<-35.5],
+];
+for(const [name,cols,start,yaw,done] of passages){
+ let q={...start};
+ for(let i=0;i<240&&!done(q);i++)q=stepPlayer(q,{x:0,y:1},{},yaw,3.6,1/60,cols);
+ assert.ok(done(q),`${name} blocked at x=${q.x.toFixed(2)} z=${q.z.toFixed(2)}`);
+}
+console.log('doorway audit OK');
