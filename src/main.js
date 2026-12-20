@@ -338,7 +338,7 @@ function fmesh(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.p
 // cardboard mat + pillow
 fmesh(new THREE.BoxGeometry(1.05,.04,2.45),new THREE.MeshStandardMaterial({color:0x9a7a52,roughness:1}),0,.03,0);
 fmesh(new THREE.BoxGeometry(.55,.13,.4),new THREE.MeshStandardMaterial({map:weaveTex('#274156','#d8c58f'),roughness:1}),0,.1,-1.02);
-// torso (red hoodie) + breathing chest
+// jinnTorso (red hoodie) + breathing chest
 const friendChest=fmesh(new THREE.CapsuleGeometry(.27,.55,6,14),hoodieMat,0,.3,-.32,Math.PI/2);
 fmesh(new THREE.SphereGeometry(.28,16,12),hoodieMat,0,.3,-.62).scale.set(1.15,.82,1);
 const hoodieTex=texture((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(255,235,240,.92)';g.font='bold 44px sans-serif';g.textAlign='center';
@@ -470,15 +470,46 @@ colliders.push({x:3.6,z:-35.6,hx:.75,hz:.55});
 let treasureOpened=false;
 // ---- The jinn guarding the treasure: smoky apparitions, never fully clear ----
 const jinn=new THREE.Group();scene.add(jinn);
-const jinnMat=new THREE.MeshBasicMaterial({color:0x06080f,transparent:true,opacity:0,depthWrite:false});
-const cloak=new THREE.Mesh(new THREE.ConeGeometry(.62,2.5,14,1,true),jinnMat);cloak.position.y=1.25;jinn.add(cloak);
-const jinnHead=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),jinnMat);jinnHead.position.y=2.62;jinn.add(jinnHead);
+const jinnMats=[];
+function jinnMatOf(opts){const m=new THREE.MeshStandardMaterial({transparent:true,opacity:0,depthWrite:false,...opts});jinnMats.push(m);return m}
+const jinnRobeMat=jinnMatOf({color:0x0a0e18,roughness:1,side:THREE.DoubleSide});
+const jinnSkinMat=jinnMatOf({color:0x8a7a68,roughness:.65});
+const jinnHairMat=jinnMatOf({color:0x0d0d10,roughness:.9});
+const jinnCloak=new THREE.Mesh(new THREE.ConeGeometry(.66,2.35,16,1,true),jinnRobeMat);jinnCloak.position.y=1.12;jinn.add(jinnCloak);
+const jinnTorso=new THREE.Mesh(new THREE.CylinderGeometry(.3,.46,1.05,14),jinnRobeMat);jinnTorso.position.y=1.85;jinn.add(jinnTorso);
+const jinnShoulders=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),jinnRobeMat);
+jinnShoulders.scale.set(1.25,.62,.8);jinnShoulders.position.y=2.32;jinn.add(jinnShoulders);
+const jinnNeck=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.42,12),jinnSkinMat);jinnNeck.position.y=2.55;jinn.add(jinnNeck);
+// elongated 3D head with the face mapped around the jinnSkull (not a flat photo)
+const jinnHeadGroup=new THREE.Group();jinnHeadGroup.position.y=2.95;jinn.add(jinnHeadGroup);
+const jinnHeadTex=texLoader.load('jinn-head.jpg');jinnHeadTex.colorSpace=THREE.SRGBColorSpace;
+const jinnHeadMat=jinnMatOf({map:jinnHeadTex,roughness:.55});
+const jinnSkull=new THREE.Mesh(new THREE.SphereGeometry(.3,28,22,-Math.PI/2,Math.PI*2),jinnHeadMat);
+jinnSkull.scale.set(.82,1.18,.88);jinnHeadGroup.add(jinnSkull);
+const jinnJaw=new THREE.Mesh(new THREE.SphereGeometry(.19,18,14),jinnSkinMat);
+jinnJaw.scale.set(.85,1.05,.9);jinnJaw.position.set(0,-.3,.05);jinnHeadGroup.add(jinnJaw);
+const jinnHairCap=new THREE.Mesh(new THREE.SphereGeometry(.315,24,16,0,Math.PI*2,0,Math.PI*.52),jinnHairMat);
+jinnHairCap.scale.set(.86,1.16,.92);jinnHairCap.position.set(0,.045,-.035);jinnHairCap.rotation.x=-.28;jinnHeadGroup.add(jinnHairCap);
+for(const dx of[-.26,.26]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,8),jinnSkinMat);
+ ear.position.set(dx,-.02,0);ear.rotation.z=dx<0?1.25:-1.25;jinnHeadGroup.add(ear)}
 const eyeMat=new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0});
-for(const dx of[-.1,.1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.032,8,8),eyeMat);
- eye.position.set(dx,2.68,-.24);jinn.add(eye)}
+for(const dx of[-.095,.095]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,10,10),eyeMat);
+ eye.position.set(dx,.06,.245);jinnHeadGroup.add(eye)}
+// long arms with claw fingers, hanging from the robe
+const jinnArms=[];
+for(const side of[-1,1]){const arm=new THREE.Group();arm.position.set(side*.48,2.3,0);jinn.add(arm);
+ const upper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.07,.78,10),jinnRobeMat);
+ upper.position.set(side*.1,-.36,0);upper.rotation.z=side*.24;arm.add(upper);
+ const fore=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.72,10),jinnSkinMat);
+ fore.position.set(side*.24,-1.02,.06);fore.rotation.z=side*.1;arm.add(fore);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),jinnSkinMat);
+ hand.scale.set(.8,1.25,.5);hand.position.set(side*.28,-1.42,.08);arm.add(hand);
+ for(let f=0;f<4;f++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.016,.17,6),jinnSkinMat);
+  claw.position.set(side*.28+(f-1.5)*.038,-1.58,.1);claw.rotation.x=Math.PI;arm.add(claw)}
+ jinnArms.push(arm)}
 const jinnSmoke=[];
 for(let i=0;i<7;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x1a2233,transparent:true,opacity:0,depthWrite:false}));
- sp.scale.set(1.4,1.9,1);sp.position.set((Math.random()-.5)*.9,.6+Math.random()*1.9,(Math.random()-.5)*.9);
+ sp.scale.set(1.5,2,1);sp.position.set((Math.random()-.5)*1,.5+Math.random()*2,(Math.random()-.5)*1);
  jinn.add(sp);jinnSmoke.push(sp)}
 jinn.visible=false;
 let jinnTimer=14,jinnActive=0,jinnFinal=false;
@@ -899,7 +930,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
    if(Math.hypot(camera.position.x-spot[0],camera.position.z-spot[1])<17)summonJinn(spot[0],spot[1])}
   if(jinnActive>0){if(!jinnFinal)jinnActive-=dt;
    const fade=jinnFinal?1:Math.min(1,jinnActive/1.2,(3.2-jinnActive)/.7);
-   jinnMat.opacity=.62*Math.max(0,fade);eyeMat.opacity=Math.max(0,fade);
+   const fo=Math.max(0,fade);jinnMats.forEach(m=>m.opacity=.94*fo);eyeMat.opacity=fo;jinnHeadGroup.rotation.z=Math.sin(t*1.9)*.15;jinnHeadGroup.rotation.x=Math.sin(t*1.3)*.07;jinnTorso.scale.x=jinnTorso.scale.z=1+Math.sin(t*2.2)*.045;jinnArms.forEach((a,i)=>a.rotation.x=Math.sin(t*1.6+i*2)*.09);
    jinnSmoke.forEach((sp,i)=>{sp.material.opacity=.34*Math.max(0,fade);sp.position.y+=Math.sin(t*1.3+i)*dt*.25});
    jinn.position.y=Math.sin(t*1.7)*.07;
    jinn.lookAt(camera.position.x,0,camera.position.z);
