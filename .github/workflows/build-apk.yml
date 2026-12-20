@@ -37,7 +37,7 @@ jobs:
       - name: Build APK
         env:
           BUILD_HOME: ${{ runner.temp }}/apkbuild
-        run: ./android-app/build-apk.sh
+        run: bash android-app/build-apk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: atlas-kasbah-apk
