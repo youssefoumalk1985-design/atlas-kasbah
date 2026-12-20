@@ -217,6 +217,15 @@ const tvGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fc4
 tvGlow.scale.set(3.6,2.2,1);tvGlow.position.set(5.5,1.55,-11.4);scene.add(tvGlow);
 const tvLight=new THREE.PointLight(0xa8c8e8,7,8,1.8);tvLight.position.set(5.5,1.6,-10.7);scene.add(tvLight);
 colliders.push({x:5.5,z:-11.72,hx:1.15,hz:.4});
+// Owner portrait in the salon (Youssef's real photo, unaltered)
+box(-8.52,2.95,-14,.09,1.42,1.14,wood);
+const ownerTex=texLoader.load('youssef-github-photo.png');ownerTex.colorSpace=THREE.SRGBColorSpace;
+const ownerPhoto=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),new THREE.MeshStandardMaterial({map:ownerTex,roughness:.55}));
+ownerPhoto.position.set(-8.46,2.95,-14);ownerPhoto.rotation.y=Math.PI/2;scene.add(ownerPhoto);
+const plateTex=texture((g,w,h)=>{g.fillStyle='#2a1c10';g.fillRect(0,0,w,h);g.strokeStyle='#c9a24d';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8);
+ g.fillStyle='#e8d9ae';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('صاحب البيت · Youssef Oumalk',w/2,h/2+11)},512,72,1,1);
+const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.15),new THREE.MeshStandardMaterial({map:plateTex,roughness:.4,metalness:.3}));
+plate.position.set(-8.45,2.16,-14);plate.rotation.y=Math.PI/2;scene.add(plate);
 let tvTimer=0,tvWhispered=false;
 // Courtyard bench + pots
 box(7.8,.45,8,1, .18,3,wood);box(7.8,.22,6.8,.9,.45,.25,wood);box(7.8,.22,9.2,.9,.45,.25,wood);
@@ -304,7 +313,7 @@ composer.addPass(new EffectPass(camera,bloom,new NoiseEffect({premultiply:true})
 const wind=new Howl({src:['audio/wind.wav'],loop:true,volume:.35});
 const whisper=new Howl({src:['audio/whisper.wav'],volume:.8});
 const knock=new Howl({src:['audio/knock.wav'],volume:.9});
-const night=new Howl({src:['audio/night.wav'],loop:true,volume:.22});
+const night=new Howl({src:['audio/night.wav'],loop:true,volume:.13});
 const stepSnd=new Howl({src:['audio/step.wav'],volume:.5});
 const creak=new Howl({src:['audio/creak.wav'],volume:.8});
 const successSnd=new Howl({src:['audio/success.wav'],volume:.8});
