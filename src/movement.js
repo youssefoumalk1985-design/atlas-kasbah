@@ -25,8 +25,8 @@ export function collide(p, colliders) {
       else p.z = c.z + Math.sign(dz || 1) * rz;
     }
   }
-  p.x = Math.max(-16, Math.min(16, p.x));
-  p.z = Math.max(-40, Math.min(30, p.z));
+  p.x = Math.max(-16.4, Math.min(16.4, p.x));
+  p.z = Math.max(-40, Math.min(53.5, p.z));
   return p;
 }
 export function stepPlayer(p, joy, keys, yaw, speed, dt, colliders) {

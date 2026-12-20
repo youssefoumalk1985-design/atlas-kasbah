@@ -72,3 +72,11 @@ for(const [name,x,z,sx,sz,face] of houses){
  assert.ok(Math.abs(q.x-fx)>=2.2,`${name} exit blocked x=${q.x.toFixed(2)}`);
 }
 console.log('all houses enterable OK');
+
+// Douar: through the arch (z=28.4, gap x -2.5..2.5) to the square and south houses.
+const douar=[C(-5.5,28.4,3,.5),C(5.5,28.4,3,.5),C(0,40,1.2,1.2),
+ C(-17,41,.5,13.5),C(17,41,.5,13.5),C(0,54.5,17.5,.5)];
+let d={x:0,z:25};
+for(let i=0;i<600&&d.z<49;i++){const tx=d.z>36&&d.z<44?2.4:0;d=stepPlayer(d,{x:Math.max(-1,Math.min(1,-(tx-d.x))),y:1},{},Math.PI,3.6,1/60,douar)}
+assert.ok(d.z>=49,`douar roam blocked at x=${d.x.toFixed(2)} z=${d.z.toFixed(2)}`);
+console.log('douar roam OK');

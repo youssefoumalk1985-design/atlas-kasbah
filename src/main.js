@@ -306,7 +306,7 @@ function villageHouse(x,z,sx,sz,face,theme){
  houseDoor(fx,z,0);lantern(x,3.1,z);furnishHouse(x,z,sx,sz,face,theme);
 }
 villageHouse(-7,15.5,8,7,1,0);villageHouse(-7.5,23.5,7,6,1,1);villageHouse(7,15.5,8,7,-1,2);
-box(0,3,28.4,17,6,1);box(0,6.15,28.4,17.7,.35,1.7,wood); // alley dead-end wall
+box(-5.5,3,28.4,6,6,1);box(5.5,3,28.4,6,6,1);box(0,5.4,28.4,5,1.2,1);box(0,6.15,28.4,17.7,.35,1.7,wood); // arch into the douar
 // Enterable neighbour house (east, door gap in west wall z 23..25)
 box(4,3,22,.6,6,2);box(4,3,26,.6,6,2);box(11,3,24,.6,6,6);box(7.5,3,21,7.6,6,.6);box(7.5,3,27,7.6,6,.6);
 box(7.5,6.1,24,8,.3,6.8,wood);box(4,4.6,24,.6,2.8,2); // lintel above door (no collider: high)
@@ -382,6 +382,109 @@ const friendZzz=new THREE.Sprite(new THREE.SpriteMaterial({map:zzzTex,transparen
 friendZzz.scale.set(.55,.55,1);friendZzz.position.set(.25,.85,-1.05);friend.add(friendZzz);
 colliders.push({x:2.0,z:20.1,hx:.6,hz:1.25});
 let friendAwake=0,snoreTimer=3,darkWhisperTimer=6;
+
+// ---- The douar: whole village to roam (south of the arch) ----
+const douarPath=new THREE.Mesh(new THREE.PlaneGeometry(7,26),new THREE.MeshStandardMaterial({...pbr('ground',3,10),color:0xa89074,roughness:.5}));
+douarPath.rotation.x=-Math.PI/2;douarPath.position.set(0,.02,41);douarPath.receiveShadow=true;scene.add(douarPath);
+const crossPath=new THREE.Mesh(new THREE.PlaneGeometry(30,5),douarPath.material);
+crossPath.rotation.x=-Math.PI/2;crossPath.position.set(0,.015,40);crossPath.receiveShadow=true;scene.add(crossPath);
+// boundary walls
+box(-17,3,41,1,6,27);box(17,3,41,1,6,27);box(0,3,54.5,35,6,1);
+// more enterable houses around the douar
+villageHouse(-10.5,34,8,7,1,1);villageHouse(10.5,34,8,7,-1,0);
+villageHouse(-10.5,47,8,7,1,2);villageHouse(10.5,47,8,7,-1,3);
+// small square: stone circle, well, benches, market stalls
+const square=new THREE.Mesh(new THREE.CircleGeometry(5.2,28),new THREE.MeshStandardMaterial({...pbr('ground',4,4),color:0xb8a488,roughness:.45}));
+square.rotation.x=-Math.PI/2;square.position.set(0,.03,40);square.receiveShadow=true;scene.add(square);
+const douarWell=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,.95,20,1,true),darkMud);
+douarWell.position.set(0,.48,40);douarWell.castShadow=douarWell.receiveShadow=true;scene.add(douarWell);
+colliders.push({x:0,z:40,hx:1.2,hz:1.2});
+cyl(-1.1,1.5,40,.05,.05,2.1,wood,8);cyl(1.1,1.5,40,.05,.05,2.1,wood,8);
+box(0,2.55,40,2.6,.12,.12,wood);
+for(const [bx,bz,ry] of [[-3.6,37.6,.6],[3.6,42.4,-2.2],[-3.8,42.6,2.4]]){
+ box(bx,.45,bz,1.9,.16,.55,wood,ry);box(bx,.2,bz,1.7,.4,.45,wood,ry)}
+for(const [sx2,sz2,ry,col] of [[-5.6,44.5,.5,0x7a2430],[5.8,36.8,-.5,0x1f5c4d]]){
+ box(sx2,.55,sz2,2.4,1.1,1.2,wood,ry);
+ const canopy=box(sx2,2.05,sz2,2.9,.1,1.8,new THREE.MeshStandardMaterial({map:weaveTex('#'+col.toString(16).padStart(6,'0'),'#e8d9ae'),roughness:1}),ry);
+ canopy.rotation.z=.1;
+ for(let i=0;i<4;i++)pot(sx2-0.8+i*.55,sz2+(i%2?.35:-.35),.65)}
+lantern(-4.4,3,40);lantern(4.4,3,40);lantern(0,3.2,50);lantern(-6,2.9,30.5);lantern(6,2.9,30.5);
+// mosque with minaret (exterior, west side of square)
+box(-13.5,3.2,40.5,5.5,6.4,8);box(-13.5,6.6,40.5,6,.35,8.5,wood);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(2.1,20,12,0,Math.PI*2,0,Math.PI/2),
+ new THREE.MeshStandardMaterial({color:0x1f5c4d,roughness:.4,metalness:.3}));
+dome.position.set(-13.5,6.75,40.5);dome.castShadow=true;scene.add(dome);
+box(-10.9,6,36.8,1.5,12,1.5,darkMud);box(-10.9,10.6,36.8,2,.35,2,wood);
+const minDome=new THREE.Mesh(new THREE.ConeGeometry(1.15,1.7,4),new THREE.MeshStandardMaterial({color:0x1f5c4d,roughness:.45,flatShading:true}));
+minDome.position.set(-10.9,13.1,36.8);minDome.rotation.y=Math.PI/4;scene.add(minDome);
+const crescent=new THREE.Mesh(new THREE.TorusGeometry(.32,.06,8,20,Math.PI*1.45),
+ new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3,emissive:0x332200}));
+crescent.position.set(-10.9,14.25,36.8);crescent.rotation.z=Math.PI*.78;scene.add(crescent);
+const mosqueDoor=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.7),new THREE.MeshStandardMaterial({color:0x2a1c10,roughness:.9}));
+mosqueDoor.position.set(-10.72,1.35,40.5);mosqueDoor.rotation.y=Math.PI/2;scene.add(mosqueDoor);
+lantern(-10.4,2.9,38.9);lantern(-10.4,2.9,42.1);
+// palms + fields on the east edge
+function palm(x,z,h=5.5){const trunk=cyl(x,h/2,z,.14,.2,h,wood,8);trunk.rotation.z=.08;
+ for(let i=0;i<7;i++){const fr=new THREE.Mesh(new THREE.ConeGeometry(.32,2.6,5),
+  new THREE.MeshStandardMaterial({color:0x2e6b3a,roughness:1,flatShading:true}));
+  const a=i/7*Math.PI*2;fr.position.set(x+Math.cos(a)*1.05,h+.35,z+Math.sin(a)*1.05);
+  fr.rotation.set(Math.sin(a)*1.15,0,-Math.cos(a)*1.15);fr.castShadow=true;scene.add(fr)}
+ colliders.push({x,z,hx:.3,hz:.3})}
+for(const [px,pz] of [[14.5,31],[15,38],[14.2,45],[15.2,51],[-14.8,50],[-15,31.5]])palm(px,pz,5+Math.random()*1.6);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(9,20),new THREE.MeshStandardMaterial({color:0x3d5a26,roughness:1}));
+field.rotation.x=-Math.PI/2;field.position.set(13,.015,41);field.receiveShadow=true;scene.add(field);
+for(let i=0;i<70;i++){const w=new THREE.Mesh(new THREE.ConeGeometry(.09,.75,5),
+ new THREE.MeshStandardMaterial({color:0xc9a24d,roughness:1,flatShading:true}));
+ w.position.set(9.5+Math.random()*7,.38,32+Math.random()*18);scene.add(w)}
+// treasure clues scattered across the douar (free roam, optional order)
+const clueNotes=[];
+const clueData=[
+ [-10.2,34,'دليل الكنز: «الخباز خبى المفتاح الثاني في الفرن… والجن كيسمع»'],
+ [10.2,34,'دليل الكنز: «النساجة نسجات الخريطة في زربية حمراء»'],
+ [-10.2,47,'دليل الكنز: «العجوز كتعرف اسم الجن… ولكن ما كتقولوش»'],
+ [10.2,47,'دليل الكنز: «الدراري رسمو الصندوق تحت القصبة»'],
+ [-10.2,40.5,'دليل الكنز: «قبل الفجر، قرا الصفحات بصوت عال قدام الصندوق»'],
+ [2.2,38.2,'دليل الكنز: «سبع صفحات… سبع خطوات… والكنز في السرداب»']];
+for(const [cx,cz,txt] of clueData){
+ const n=new THREE.Mesh(new THREE.PlaneGeometry(.42,.55),
+  new THREE.MeshStandardMaterial({color:0xe8d9ae,side:THREE.DoubleSide,emissive:0x443300}));
+ n.position.set(cx,1.15,cz);n.rotation.set(-.3,Math.random(),.08);scene.add(n);
+ clueNotes.push({mesh:n,x:cx,z:cz,txt,got:false})}
+let cluesGot=0;
+// treasure chest in the cellar (final)
+const chest=new THREE.Group();chest.position.set(3.6,0,-35.6);chest.rotation.y=-.5;scene.add(chest);
+const chestBase=new THREE.Mesh(new THREE.BoxGeometry(1.25,.62,.8),wood);chestBase.position.y=.31;chestBase.castShadow=true;chest.add(chestBase);
+for(const dx of[-.45,0,.45]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.66,.84),iron);band.position.set(dx,.31,0);chest.add(band)}
+const chestLid=new THREE.Group();chestLid.position.set(0,.62,-.4);chest.add(chestLid);
+const lidMesh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1.25,14,1,false,0,Math.PI),wood);
+lidMesh.rotation.z=Math.PI/2;lidMesh.rotation.y=Math.PI/2;lidMesh.position.set(0,0,.4);lidMesh.castShadow=true;chestLid.add(lidMesh);
+const goldMat=new THREE.MeshStandardMaterial({color:0xe8b93d,metalness:.95,roughness:.22,emissive:0x553a00});
+for(let i=0;i<26;i++){const coin=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.02,12),goldMat);
+ coin.position.set((Math.random()-.5)*.95,.6+Math.random()*.14,(Math.random()-.5)*.5);
+ coin.rotation.set(Math.random(),Math.random(),Math.random());chest.add(coin)}
+for(let i=0;i<7;i++){const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.07),
+ new THREE.MeshStandardMaterial({color:[0xc23b4e,0x2e7d6b,0x3a5a9c][i%3],metalness:.4,roughness:.15,emissive:0x221111}));
+ gem.position.set((Math.random()-.5)*.9,.68,(Math.random()-.5)*.45);chest.add(gem)}
+const chestLight=new THREE.PointLight(0xffc95e,0,7,1.7);chestLight.position.set(3.6,1.4,-35.6);scene.add(chestLight);
+colliders.push({x:3.6,z:-35.6,hx:.75,hz:.55});
+let treasureOpened=false;
+// ---- The jinn guarding the treasure: smoky apparitions, never fully clear ----
+const jinn=new THREE.Group();scene.add(jinn);
+const jinnMat=new THREE.MeshBasicMaterial({color:0x06080f,transparent:true,opacity:0,depthWrite:false});
+const cloak=new THREE.Mesh(new THREE.ConeGeometry(.62,2.5,14,1,true),jinnMat);cloak.position.y=1.25;jinn.add(cloak);
+const jinnHead=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),jinnMat);jinnHead.position.y=2.62;jinn.add(jinnHead);
+const eyeMat=new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0});
+for(const dx of[-.1,.1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.032,8,8),eyeMat);
+ eye.position.set(dx,2.68,-.24);jinn.add(eye)}
+const jinnSmoke=[];
+for(let i=0;i<7;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x1a2233,transparent:true,opacity:0,depthWrite:false}));
+ sp.scale.set(1.4,1.9,1);sp.position.set((Math.random()-.5)*.9,.6+Math.random()*1.9,(Math.random()-.5)*.9);
+ jinn.add(sp);jinnSmoke.push(sp)}
+jinn.visible=false;
+let jinnTimer=14,jinnActive=0,jinnFinal=false;
+const jinnSpots=[[-2.1,24.5],[0,35.2],[-8.6,40.5],[7.5,44],[-2,18.5],[0,-33.2]];
+function summonJinn(x,z,final=false){jinn.position.set(x,0,z);jinn.visible=true;jinnActive=final?999:3.2;jinnFinal=final;
+ whisper.volume(1);message('الجن: «الكنز ديالي…»');whisper.play()}
 // Courtyard bench + pots
 box(7.8,.45,8,1, .18,3,wood);box(7.8,.22,6.8,.9,.45,.25,wood);box(7.8,.22,9.2,.9,.45,.25,wood);
 pot(-7.8,9.5,1.2);pot(7.9,-9.8,1.1);pot(-7.9,-9.6,.9);
@@ -466,7 +569,7 @@ const torchGlowSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,col
 torchGlowSprite.scale.set(.34,.34,1);torchGlowSprite.position.set(0,0,-.26);viewModel.add(torchGlowSprite);
 vm(new THREE.BoxGeometry(.025,.014,.06),new THREE.MeshStandardMaterial({color:0xc81e2b,roughness:.5}),0,.042,.1); // switch
 // hand gripping: palm, four curled fingers over the body, thumb, wrist + sleeve out of frame
-const palm=vm(new THREE.SphereGeometry(.075,16,12),handSkin,.045,-.045,.1);palm.scale.set(.85,.75,1.5);
+const handPalm=vm(new THREE.SphereGeometry(.075,16,12),handSkin,.045,-.045,.1);handPalm.scale.set(.85,.75,1.5);
 for(let i=0;i<4;i++){const f=vm(new THREE.CapsuleGeometry(.016,.075,4,10),handSkin,-.028,.028,.155-i*.052,0,0,1.25);
  f.rotation.y=.25}
 vm(new THREE.CapsuleGeometry(.017,.08,4,10),handSkin,.052,.02,-.02,.5,0,-.7); // thumb
@@ -518,10 +621,10 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'الساعة واقفة. الصفحة قالت: توقفت في 03:15. الوقت الآن ':'L’horloge est arrêtée. La page dit : 03:15. Heure actuelle ',
 'قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.':'Tu as lu la dernière page à voix haute, et le murmure s’est tu pour la première fois. La porte s’ouvre, l’aube entre dans la kasbah. Tu es sorti… mais dans ta poche, une page qui n’était pas dans le manuscrit : « Reviens demain soir. » Merci d’avoir joué à la Kasbah de l’Atlas — un jeu de Youssef Oumalk.',
 'قصبة الأطلس · Youssef Oumalk — الجودة الحالية: ':'Kasbah de l’Atlas · Youssef Oumalk — qualité actuelle : ','لعبة جديدة':'Nouvelle partie','متابعة':'Continuer','الجودة':'Qualité','عادية':'Normale','عالية':'Haute','عن اللعبة':'À propos','اللغة':'Langue','تفاعل':'Interagir','جري':'Courir','إغلاق':'Fermer',
-'بعض الأبواب لا تُفتح بالمفاتيح… بل بالحقيقة. ادخل قبل الفجر، اجمع صفحات المخطوط، وحل ألغاز القصبة.':'Certaines portes ne s’ouvrent pas avec des clés… mais avec la vérité. Entre avant l’aube, collecte les pages du manuscrit et résous les énigmes de la kasbah.',
+'كنز مخبي في الدوار والقصبة، كيحرسو جن. اجمع صفحات خريطة الكنز، حل الألغاز، وافتح الصندوق قبل الفجر.':'Un trésor caché dans le douar et la kasbah, gardé par un djinn. Rassemble les pages de la carte, résous les énigmes et ouvre le coffre avant l’aube.',
 'رعب نفسي مغربي بالصوت والهمسات، بلا وحش ظاهر. لعبة من Youssef Oumalk.':'Horreur psychologique marocaine, par le son et les murmures, sans monstre visible. Un jeu de Youssef Oumalk.',
 'لعبة من تطوير':'Un jeu développé par','لغز الزليج':'Énigme du zellige','سمع الدقات… وعاود نفس الترتيب':'Écoute les coups… et répète le même ordre',
-'الفصل 1 · الدخول: ابحث عن صفحة المخطوط قرب الباب الخشبي الأيمن':'Chapitre 1 · L’entrée : cherche la page du manuscrit près de la porte en bois de droite',
+'الفصل 1 · الكنز: ابحث عن أول صفحة من خريطة الكنز قرب الباب الخشبي الأيمن':'Chapitre 1 · L’entrée : cherche la page du manuscrit près de la porte en bois de droite',
 'الصفحة تقول: «المفتاح نائم فوق الماء». اذهب إلى البئر':'La page dit : « La clé dort sur l’eau. » Va au puits',
 'افتح الباب الكبير بالمفتاح… واسمع جيدا':'Ouvre la grande porte avec la clé… et écoute bien',
 'الفصل 2 · الزليج: ارجع لحائط الزليج وحل لغز الدقات':'Chapitre 2 · Zellige : retourne au mur de zellige et résous l’énigme des coups',
@@ -530,8 +633,8 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'اجمع الصفحة الثالثة في غرفة البرج':'Prends la troisième page dans la chambre de la tour',
 'الفصل 4 · الساعة: أعد الساعة القديمة إلى وقت الحادثة 03:15':'Chapitre 4 · L’horloge : remets la vieille horloge à l’heure de l’accident, 03:15',
 'الفصل 5 · السرداب: اجمع الصفحات 4 و5 و6 بين البراميل':'Chapitre 5 · La cave : collecte les pages 4, 5 et 6 entre les tonneaux',
-'الصفحة الأخيرة فوق المذبح… خذها واسمع الهمس الأخير':'La dernière page est sur l’autel… prends-la et écoute le dernier murmure',
-'الفصل الأخير · قبل الفجر: افتح الباب الأخير بالمخطوط الكامل':'Chapitre final · Avant l’aube : ouvre la dernière porte avec le manuscrit complet',
+'الصفحة الأخيرة فوق المذبح… خذها، الصندوق قريب والجن كيسمع':'La dernière page est sur l’autel… prends-la et écoute le dernier murmure',
+'الفصل الأخير · الكنز: افتح صندوق الكنز في السرداب… الجن كيستناك':'Chapitre final · Avant l’aube : ouvre la dernière porte avec le manuscrit complet',
 'طلع الفجر. خرجت من قصبة الأطلس. شكرا للعب — Youssef Oumalk':'L’aube se lève. Tu es sorti de la Kasbah de l’Atlas. Merci d’avoir joué — Youssef Oumalk',
 'الباب تسد موراك…':'La porte s’est refermée derrière toi…','لقيتي الصفحة الأولى':'Tu as trouvé la première page',
 'خديتي المفتاح… شي حاجة دقات في البئر':'Tu as pris la clé… quelque chose a frappé dans le puits',
@@ -546,15 +649,15 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'لغز المرايا':'Énigme des miroirs','مرآة ':'Miroir ','الضوء وصل… تحلات غرفة البرج':'La lumière est arrivée… la chambre de la tour s’ouvre',
 'لغز الساعة':'Énigme de l’horloge','+ ساعة':'+ heure','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Valider','ماشي هاد الوقت…':'Ce n’est pas la bonne heure…',
 'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer',
-'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','خليني نعس… القصبة ما كترحمش':'Laisse-moi dormir… la kasbah ne pardonne pas','المصباح شعل':'Lampe allumée','المصباح طفا':'Lampe éteinte','تخطي ⏭':'Passer ⏭'},
+'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','خليني نعس… القصبة ما كترحمش':'Laisse-moi dormir… la kasbah ne pardonne pas','الجن: «شحال من صفحة في خريطة الكنز؟»':'Le djinn : « Combien de pages dans la carte du trésor ? »','خمسة':'Cinq','سبعة':'Sept','عشرة':'Dix','الجن: «فين مخبي صندوق الكنز؟»':'Le djinn : « Où est caché le coffre ? »','في البئر':'Dans le puits','في السرداب تحت القصبة':'Dans la cave sous la kasbah','في السوق':'Au marché','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'Le djinn : « Que dois-tu faire avant l’aube ? »','تنعس في الزقاق':'Dormir dans la ruelle','تقرا الصفحات وتجاوب الجن':'Lire les pages et répondre au djinn','تطفي المصباح وتهرب':'Éteindre la lampe et fuir','👁️ الجن حارس الكنز':'👁️ Le djinn gardien du trésor','المصباح شعل':'Lampe allumée','المصباح طفا':'Lampe éteinte','تخطي ⏭':'Passer ⏭'},
 en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، الثانية مرتين، الثالثة بلا تدوير. الهمس كيزيد ملي تقرب.':'Turn each mirror so the light passes: first once, second twice, third not at all.',
 'الساعة واقفة. الصفحة قالت: توقفت في 03:15. الوقت الآن ':'The clock is stopped. The page said: 03:15. Current time ',
 'قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.':'You read the last page aloud, and the whisper fell silent for the first time. The door opens and dawn enters the kasbah. You escaped… but in your pocket is a page that was not in the manuscript: “Come back tomorrow night.” Thanks for playing Atlas Kasbah — a game by Youssef Oumalk.',
 'قصبة الأطلس · Youssef Oumalk — الجودة الحالية: ':'Atlas Kasbah · Youssef Oumalk — current quality: ','لعبة جديدة':'New game','متابعة':'Continue','الجودة':'Quality','عادية':'Normal','عالية':'High','عن اللعبة':'About','اللغة':'Language','تفاعل':'Interact','جري':'Run','إغلاق':'Close',
-'بعض الأبواب لا تُفتح بالمفاتيح… بل بالحقيقة. ادخل قبل الفجر، اجمع صفحات المخطوط، وحل ألغاز القصبة.':'Some doors do not open with keys… but with the truth. Enter before dawn, collect the manuscript pages, and solve the kasbah puzzles.',
+'كنز مخبي في الدوار والقصبة، كيحرسو جن. اجمع صفحات خريطة الكنز، حل الألغاز، وافتح الصندوق قبل الفجر.':'A hidden treasure in the douar and kasbah, guarded by a jinn. Gather the treasure-map pages, solve the puzzles, and open the chest before dawn.',
 'رعب نفسي مغربي بالصوت والهمسات، بلا وحش ظاهر. لعبة من Youssef Oumalk.':'Moroccan psychological horror through sound and whispers, with no visible monster. A game by Youssef Oumalk.',
 'لعبة من تطوير':'Developed by','لغز الزليج':'Zellige puzzle','سمع الدقات… وعاود نفس الترتيب':'Listen to the knocks… and repeat the same order',
-'الفصل 1 · الدخول: ابحث عن صفحة المخطوط قرب الباب الخشبي الأيمن':'Chapter 1 · The Entrance: find the manuscript page near the right wooden door',
+'الفصل 1 · الكنز: ابحث عن أول صفحة من خريطة الكنز قرب الباب الخشبي الأيمن':'Chapter 1 · The Entrance: find the manuscript page near the right wooden door',
 'الصفحة تقول: «المفتاح نائم فوق الماء». اذهب إلى البئر':'The page says: “The key sleeps on the water.” Go to the well',
 'افتح الباب الكبير بالمفتاح… واسمع جيدا':'Open the great gate with the key… and listen carefully',
 'الفصل 2 · الزليج: ارجع لحائط الزليج وحل لغز الدقات':'Chapter 2 · Zellige: return to the zellige wall and solve the knock puzzle',
@@ -563,8 +666,8 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'اجمع الصفحة الثالثة في غرفة البرج':'Take the third page in the tower room',
 'الفصل 4 · الساعة: أعد الساعة القديمة إلى وقت الحادثة 03:15':'Chapter 4 · The Clock: set the old clock to the time of the accident, 03:15',
 'الفصل 5 · السرداب: اجمع الصفحات 4 و5 و6 بين البراميل':'Chapter 5 · The Cellar: collect pages 4, 5 and 6 among the barrels',
-'الصفحة الأخيرة فوق المذبح… خذها واسمع الهمس الأخير':'The last page lies on the altar… take it and hear the final whisper',
-'الفصل الأخير · قبل الفجر: افتح الباب الأخير بالمخطوط الكامل':'Final Chapter · Before Dawn: open the last door with the complete manuscript',
+'الصفحة الأخيرة فوق المذبح… خذها، الصندوق قريب والجن كيسمع':'The last page lies on the altar… take it and hear the final whisper',
+'الفصل الأخير · الكنز: افتح صندوق الكنز في السرداب… الجن كيستناك':'Final Chapter · Before Dawn: open the last door with the complete manuscript',
 'طلع الفجر. خرجت من قصبة الأطلس. شكرا للعب — Youssef Oumalk':'Dawn breaks. You escaped the Atlas Kasbah. Thanks for playing — Youssef Oumalk',
 'الباب تسد موراك…':'The door closed behind you…','لقيتي الصفحة الأولى':'You found the first page',
 'خديتي المفتاح… شي حاجة دقات في البئر':'You took the key… something knocked in the well',
@@ -579,14 +682,14 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'لغز المرايا':'Mirror puzzle','مرآة ':'Mirror ','الضوء وصل… تحلات غرفة البرج':'The light arrived… the tower room opens',
 'لغز الساعة':'Clock puzzle','+ ساعة':'+ hour','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Confirm','ماشي هاد الوقت…':'Not that time…',
 'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again',
-'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','خليني نعس… القصبة ما كترحمش':'Let me sleep… the kasbah shows no mercy','المصباح شعل':'Flashlight on','المصباح طفا':'Flashlight off','تخطي ⏭':'Skip ⏭'}};
+'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','خليني نعس… القصبة ما كترحمش':'Let me sleep… the kasbah shows no mercy','الجن: «شحال من صفحة في خريطة الكنز؟»':'The jinn: “How many pages in the treasure map?”','خمسة':'Five','سبعة':'Seven','عشرة':'Ten','الجن: «فين مخبي صندوق الكنز؟»':'The jinn: “Where is the treasure chest hidden?”','في البئر':'In the well','في السرداب تحت القصبة':'In the cellar under the kasbah','في السوق':'In the market','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'The jinn: “What must you do before dawn?”','تنعس في الزقاق':'Sleep in the alley','تقرا الصفحات وتجاوب الجن':'Read the pages and answer the jinn','تطفي المصباح وتهرب':'Turn off the flashlight and run','👁️ الجن حارس الكنز':'👁️ The jinn guarding the treasure','المصباح شعل':'Flashlight on','المصباح طفا':'Flashlight off','تخطي ⏭':'Skip ⏭'}};
 function tr(s){if(lang==='ar')return s;const d=I18N[lang]||{};if(d[s])return d[s];
  for(const k of Object.keys(d))if(s.startsWith(k))return d[k]+s.slice(k.length);return s}
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  $('lang').textContent='05 &nbsp; '+tr('اللغة')+': '+({ar:'العربية',fr:'Français',en:'English'})[lang];
  $('start').innerHTML='01 &nbsp; '+tr('لعبة جديدة');$('continue').innerHTML='02 &nbsp; '+tr('متابعة');
  $('about').innerHTML='06 &nbsp; '+tr('عن اللعبة');$('interact').textContent=tr('تفاعل');$('run').textContent=tr('جري');
- document.querySelector('#menu .sub').textContent=tr('بعض الأبواب لا تُفتح بالمفاتيح… بل بالحقيقة. ادخل قبل الفجر، اجمع صفحات المخطوط، وحل ألغاز القصبة.');
+ document.querySelector('#menu .sub').textContent=tr('كنز مخبي في الدوار والقصبة، كيحرسو جن. اجمع صفحات خريطة الكنز، حل الألغاز، وافتح الصندوق قبل الفجر.');
  $('aboutText').textContent=tr('رعب نفسي مغربي بالصوت والهمسات، بلا وحش ظاهر. لعبة من Youssef Oumalk.');
  document.querySelector('#puzzle h2').textContent=tr('لغز الزليج');
  document.querySelector('#puzzle p').textContent=tr('سمع الدقات… وعاود نفس الترتيب');
@@ -594,7 +697,7 @@ function applyLang(){document.documentElement.lang=lang;document.documentElement
 
 let started=false,yaw=0,pitch=0,move={x:0,y:0},running=false,battery=100,stage=0,quality=1;
 const objectives=[
-'الفصل 1 · الدخول: ابحث عن صفحة المخطوط قرب الباب الخشبي الأيمن',
+'الفصل 1 · الكنز: ابحث عن أول صفحة من خريطة الكنز قرب الباب الخشبي الأيمن',
 'الصفحة تقول: «المفتاح نائم فوق الماء». اذهب إلى البئر',
 'افتح الباب الكبير بالمفتاح… واسمع جيدا',
 'الفصل 2 · الزليج: ارجع لحائط الزليج وحل لغز الدقات',
@@ -603,8 +706,8 @@ const objectives=[
 'اجمع الصفحة الثالثة في غرفة البرج',
 'الفصل 4 · الساعة: أعد الساعة القديمة إلى وقت الحادثة 03:15',
 'الفصل 5 · السرداب: اجمع الصفحات 4 و5 و6 بين البراميل',
-'الصفحة الأخيرة فوق المذبح… خذها واسمع الهمس الأخير',
-'الفصل الأخير · قبل الفجر: افتح الباب الأخير بالمخطوط الكامل',
+'الصفحة الأخيرة فوق المذبح… خذها، الصندوق قريب والجن كيسمع',
+'الفصل الأخير · الكنز: افتح صندوق الكنز في السرداب… الجن كيستناك',
 'طلع الفجر. خرجت من قصبة الأطلس. شكرا للعب — Youssef Oumalk'];
 let pagesGot=0,cellarPages=0,paused=false;
 function saveGame(){localStorage.setItem('atlas-kasbah-save',JSON.stringify({stage,battery,pagesGot,cellarPages,x:camera.position.x,z:camera.position.z,yaw}))}
@@ -629,7 +732,7 @@ $('quality').onclick=()=>{quality=(quality+1)%3;setQuality()};
 $('lang').onclick=()=>{lang=lang==='ar'?'fr':lang==='fr'?'en':'ar';localStorage.setItem('atlas-kasbah-lang',lang);applyLang()};
 $('about').onclick=()=>$('aboutText').classList.toggle('hidden');
 const introLines={
-ar:['في قلب جبال الأطلس الكبير، كاينة قصبة قديمة مهجورة، حتى واحد ما كيقرب ليها من بعد الغروب.','واحد الشاب دخل ليها غير باش يصورها، ولكن الباب الكبير تسد موراه، والتليفون ديالو طفا.','الأسطورة كتقول: اللي جمع سبعة ديال صفحات المخطوط، وحل ألغاز القصبة قبل الفجر، هو اللي يقدر يخرج.','ولكن الهمسات بدات كتحذرو: ارجع... المخطوط ماشي ديالك.','ما عندك غير مصباح، وبطارية كتنقص.','قلب على الصفحة الأولى حدا الباب الخشبي، وسمع مزيان... القصبة كتسمعك حتى هي.'],
+ar:['في قلب جبال الأطلس الكبير، كاين دوار قديم وقصبة مهجورة، وتحت منهما كنز مخبي من زمان.','واحد الشاب جا يقلب على الكنز، ولكن الباب الكبير تسد موراه، والتليفون ديالو طفا.','الأسطورة كتقول: سبع صفحات ديال خريطة الكنز، وألغاز في الدوار والقصبة، والصندوق في السرداب قبل الفجر.','ولكن الكنز كيحرسو جن، والهمسات كتحذر: ارجع... الكنز ديالي.','ما عندك غير مصباح يدوي، وبطارية كتنقص.','قلب على الصفحة الأولى حدا الباب الخشبي، وسمع مزيان... الجن كيسمعك حتى هو.'],
 fr:["Au cœur du Haut Atlas se dresse une vieille kasbah abandonnée, dont personne n'approche après le coucher du soleil.",'Un jeune homme y est entré simplement pour la photographier, mais la grande porte s’est refermée derrière lui, et son téléphone s’est éteint.','La légende dit que celui qui rassemble les sept pages du manuscrit et résout les énigmes de la kasbah avant l’aube pourra en sortir.','Mais les murmures ont commencé à l’avertir : reviens... le manuscrit n’est pas à toi.','Tu n’as qu’une lampe, et une batterie qui faiblit.','Cherche la première page près de la porte en bois, et écoute bien... la kasbah t’écoute aussi.'],
 en:['Deep in the High Atlas stands an old abandoned kasbah that no one approaches after sunset.','A young man entered only to photograph it, but the great gate closed behind him, and his phone died.',"Legend says that whoever gathers the seven pages of the manuscript and solves the kasbah's puzzles before dawn will find a way out.",'But the whispers have begun to warn him: come back... the manuscript is not yours.','You have only a flashlight, and a fading battery.','Search for the first page near the wooden door, and listen carefully... the kasbah is listening to you too.']};
 let introAudio=null,introTimers=[];
@@ -681,7 +784,31 @@ function near(x,z,d=2.2){return Math.hypot(camera.position.x-x,camera.position.z
 const doorPrompt=document.createElement('div');
 doorPrompt.style.cssText='position:fixed;bottom:24%;left:50%;transform:translateX(-50%);z-index:8;background:#000c;color:#ffdf9e;padding:9px 20px;border-radius:999px;font-size:18px;display:none;pointer-events:none';
 document.body.appendChild(doorPrompt);
+
+// Final jinn quiz at the treasure chest: 3 riddles tied to the douar clues
+const jinnQuiz=[
+ {q:'الجن: «شحال من صفحة في خريطة الكنز؟»',a:['خمسة','سبعة','عشرة'],ok:1},
+ {q:'الجن: «فين مخبي صندوق الكنز؟»',a:['في البئر','في السرداب تحت القصبة','في السوق'],ok:1},
+ {q:'الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»',a:['تنعس في الزقاق','تقرا الصفحات وتجاوب الجن','تطفي المصباح وتهرب'],ok:1}];
+let quizStep=0;
+function openJinnQuiz(){summonJinn(1.8,-35.8,true);quizStep=0;askJinn()}
+function askJinn(){const item=jinnQuiz[quizStep];
+ showOverlay('👁️ الجن حارس الكنز',item.q+'  ('+(quizStep+1)+'/3)',
+  item.a.map((label,i)=>[label,btn=>{
+   if(i===item.ok){successSnd.play();quizStep++;
+    if(quizStep>=jinnQuiz.length){hideOverlay();treasureOpened=true;dawnSnd.play();
+     jinnActive=0;jinnFinal=false;jinn.visible=false;whisper.volume(.8);
+     message('جاوبتي صحيح… تحل صندوق الكنز والجن هرب مع أول ضوء');objective();saveGame()}
+    else askJinn()}
+   else{failSnd.play();whisper.volume(1);whisper.play();
+    btn.style.background='#7a1f1f';btn.textContent='✖ '+tr(label);
+    message('الجن: «غلط… الكنز ديالي» عاود حاول')}}]))}
+
 function interact(){
+ const clue=clueNotes.find(c=>!c.got&&near(c.x,c.z,2.5));
+ if(clue){clue.got=true;clue.mesh.visible=false;cluesGot++;pageSnd.play();battery=Math.min(100,battery+20);
+  message(clue.txt+' ('+cluesGot+'/6)');objective();saveGame();return}
+ if(stage>=10&&!treasureOpened&&near(3.6,-35.6,2.8)){openJinnQuiz();return}
  if(near(2.0,20.1,2.7)){if(friendAwake<=0){friendAwake=3.6;snoreSnd.stop();snoreSnd.rate(.72);snoreSnd.volume(.5);snoreSnd.play();
    message('خليني نعس… القصبة ما كترحمش')}return}
  const vd=villageDoors.find(d=>near(d.x,d.z,2.4));
@@ -699,7 +826,7 @@ function interact(){
    if(hit>=0){extraPages[2+hit].visible=false;cellarPages++;pagesGot=3+cellarPages;whisperPlay();message('صفحة من السرداب '+cellarPages+'/3');if(cellarPages>=3)stage=9;}
    else message('قلب بين البراميل والزوايا المظلمة');}
  else if(stage===9&&near(0,-36,3)){stage=10;pagesGot=7;whisperPlay();setTimeout(()=>whisperPlay(),900);message('المخطوط كامل… الباب الأخير كيستناك');}
- else if(stage===10&&near(0,-36.5,3.6)){stage=11;pagesGot=7;knock.play();creak.play();showEnding();}
+ else if(stage===10&&near(0,-36.5,3.6)){if(!treasureOpened){summonJinn(1.8,-35.8,true);message('الجن واقف قدام الصندوق… حل الصندوق أولا');return}stage=11;pagesGot=7;knock.play();creak.play();showEnding();}
  else message('ما كاين والو هنا دابا');
  objective();saveGame();
 }
@@ -715,7 +842,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  camera.rotation.set(pitch,yaw,0,'YXZ');
  torch.position.copy(camera.position);const dir=new THREE.Vector3();camera.getWorldDirection(dir);torch.target.position.copy(camera.position).add(dir.clone().multiplyScalar(10));
  torchHot.position.copy(camera.position);torchHot.target.position.copy(torch.target.position);
- const flick=battery<32?(Math.random()<.12?.25:.75+Math.random()*.35):(.94+noise2D(t*2.2,0)*.06);
+ const flick=(jinn.visible&&jinnActive>0)?(Math.random()<.3?.15:.55+Math.random()*.5):battery<32?(Math.random()<.12?.25:.75+Math.random()*.35):(.94+noise2D(t*2.2,0)*.06);
  const tPow=torchOn?(battery>15?1:.4)*flick:0;
  torch.intensity=38*tPow;torchHot.intensity=72*tPow;
  torchLens.material.color.set(torchOn?0xfff6da:0x39404a);torchGlowSprite.material.opacity=torchOn?.55*flick+.2:0;
@@ -763,6 +890,21 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(started&&!torchOn){darkWhisperTimer-=dt;heartbeat.volume(Math.max(heartbeat.volume(),.22));
   if(darkWhisperTimer<=0){darkWhisperTimer=9+Math.random()*6;whisper.volume(1);whisperPlay()}}
  else whisper.volume(.8);
+ clueNotes.forEach(c=>{if(!c.got)c.mesh.rotation.y+=dt*.8});
+ chestLid.rotation.x+=(((treasureOpened?-1.85:0))-chestLid.rotation.x)*Math.min(1,dt*3);
+ chestLight.intensity+=(((treasureOpened?16:0))-chestLight.intensity)*Math.min(1,dt*3);
+ if(started&&!paused){jinnTimer-=dt;
+  if(jinnTimer<=0&&jinnActive<=0){jinnTimer=22+Math.random()*16;
+   const spot=jinnSpots[Math.floor(Math.random()*jinnSpots.length)];
+   if(Math.hypot(camera.position.x-spot[0],camera.position.z-spot[1])<17)summonJinn(spot[0],spot[1])}
+  if(jinnActive>0){if(!jinnFinal)jinnActive-=dt;
+   const fade=jinnFinal?1:Math.min(1,jinnActive/1.2,(3.2-jinnActive)/.7);
+   jinnMat.opacity=.62*Math.max(0,fade);eyeMat.opacity=Math.max(0,fade);
+   jinnSmoke.forEach((sp,i)=>{sp.material.opacity=.34*Math.max(0,fade);sp.position.y+=Math.sin(t*1.3+i)*dt*.25});
+   jinn.position.y=Math.sin(t*1.7)*.07;
+   jinn.lookAt(camera.position.x,0,camera.position.z);
+   if(jinnActive<=0&&!jinnFinal){jinn.visible=false;whisper.volume(.8)}}
+  else jinn.visible=false}
  gateGlow.intensity=24+noise2D(t*5,99)*5;doorLight.material.opacity=.13+Math.abs(noise2D(t*3,7))*.07;
  fogSprites.forEach((sp,i)=>{sp.position.x+=Math.sin(t*.12+i)*dt*.25;if(sp.position.x>10)sp.position.x=-10});
  {const d=new THREE.Vector3();camera.getWorldDirection(d);
