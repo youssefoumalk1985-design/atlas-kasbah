@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " AtlasKasbah/1.6.2");
+        s.setUserAgentString(s.getUserAgentString() + " AtlasKasbah/1.6.3");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         setContentView(webView);
         hideBars();
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
-        else webView.loadUrl("https://atlas-kasbah.pages.dev/?appVersion=1.6.2");
+        else webView.loadUrl("https://atlas-kasbah.pages.dev/?appVersion=1.6.3");
     }
 
     private void hideBars() {

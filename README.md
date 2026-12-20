@@ -1,7 +1,7 @@
 # 🏰 قصبة الأطلس — Atlas Kasbah
 
 [![Play online](https://img.shields.io/badge/🎮_العب_مباشرة-atlas--kasbah.pages.dev-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://atlas-kasbah.pages.dev)
-[![APK](https://img.shields.io/badge/📱_Android_APK-v1.6.2-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
+[![APK](https://img.shields.io/badge/📱_Android_APK-v1.6.3-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/youssefoumalk1985-design/atlas-kasbah/releases/latest/download/atlas-kasbah.apk)
 [![GitHub](https://img.shields.io/badge/GitHub-youssefoumalk1985--design-181717?style=for-the-badge&logo=github)](https://github.com/youssefoumalk1985-design)
 
 **لعبة رعب نفسية مغربية من تطوير [Youssef Oumalk](https://github.com/youssefoumalk1985-design)** — في قلب جبال الأطلس الكبير، قصبة مهجورة، باب تسد موراك، وهمسات كتحذرك: «ارجع… المخطوط ماشي ديالك». كنز مخبي في الدوار والقصبة، 7 صفحات ديال خريطة الكنز، وجن كيحرس الصندوق وكيسولك قبل ما تديه. جمع الصفحات وحل الألغاز قبل الفجر.
@@ -83,4 +83,4 @@ Cloudflare Pages build settings: build command `npm ci && bash tools/restore-ass
 
 ---
 
-**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.6.2
+**Youssef Oumalk** · مراكش، المغرب 🇲🇦 · v1.6.3
