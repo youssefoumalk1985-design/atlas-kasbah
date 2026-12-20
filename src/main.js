@@ -314,15 +314,20 @@ const tvGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fc4
 tvGlow.scale.set(3.6,2.2,1);tvGlow.position.set(5.5,1.55,-12.05);scene.add(tvGlow);
 const tvLight=new THREE.PointLight(0xa8c8e8,7,8,1.8);tvLight.position.set(5.5,1.6,-12.6);scene.add(tvLight);
 colliders.push({x:5.5,z:-11.72,hx:1.15,hz:.4});
-// Owner portrait in the salon (Youssef's real photo, unaltered)
-box(-8.52,2.95,-14,.09,1.42,1.14,wood);
-const ownerTex=texLoader.load('youssef-github-photo.png');ownerTex.colorSpace=THREE.SRGBColorSpace;
-const ownerPhoto=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),new THREE.MeshStandardMaterial({map:ownerTex,roughness:.55}));
-ownerPhoto.position.set(-8.46,2.95,-14);ownerPhoto.rotation.y=Math.PI/2;scene.add(ownerPhoto);
-const guardPlateTex=texture((g,w,h)=>{g.fillStyle='#2a1c10';g.fillRect(0,0,w,h);g.strokeStyle='#c9a24d';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8);
- g.fillStyle='#e8d9ae';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('صاحب البيت · Youssef Oumalk',w/2,h/2+11)},512,72,1,1);
-const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.15),new THREE.MeshStandardMaterial({map:guardPlateTex,roughness:.4,metalness:.3}));
-plate.position.set(-8.45,2.16,-14);plate.rotation.y=Math.PI/2;scene.add(plate);
+// Owner portrait in the salon (exact photo Youssef sent, cropped to portrait, face unaltered)
+box(-8.52,3.0,-14,.1,1.72,1.5,wood);
+{const goldFrame=new THREE.Mesh(new THREE.BoxGeometry(.06,1.58,1.36),
+  new THREE.MeshStandardMaterial({color:0xc9a24d,metalness:.75,roughness:.32,emissive:0x332200}));
+ goldFrame.position.set(-8.48,3.0,-14);scene.add(goldFrame)}
+const ownerTex=texLoader.load('youssef-owner-photo.jpg');ownerTex.colorSpace=THREE.SRGBColorSpace;
+const ownerPhoto=new THREE.Mesh(new THREE.PlaneGeometry(1.24,1.42),
+ new THREE.MeshStandardMaterial({map:ownerTex,emissive:0xffffff,emissiveMap:ownerTex,emissiveIntensity:.38,roughness:.55}));
+ownerPhoto.position.set(-8.44,3.0,-14);ownerPhoto.rotation.y=Math.PI/2;scene.add(ownerPhoto);
+const guardPlateTex=texture((g,w,h)=>{g.fillStyle='#2a1c10';g.fillRect(0,0,w,h);g.strokeStyle='#c9a24d';g.lineWidth=5;g.strokeRect(5,5,w-10,h-10);
+ g.fillStyle='#ffe9b8';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('صاحب المنزل · Youssef Oumalk',w/2,h/2+14)},640,84,1,1);
+const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.18),
+ new THREE.MeshStandardMaterial({map:guardPlateTex,emissive:0xffffff,emissiveMap:guardPlateTex,emissiveIntensity:.45,roughness:.4,metalness:.3}));
+plate.position.set(-8.44,2.05,-14);plate.rotation.y=Math.PI/2;scene.add(plate);
 // ---- Village alleys + neighbouring houses (south of the great gate) ----
 const alleyPath=new THREE.Mesh(new THREE.PlaneGeometry(5.6,18),new THREE.MeshStandardMaterial({...pbr('ground',2,7),color:0x8f7d66,roughness:.97}));
 alleyPath.rotation.x=-Math.PI/2;alleyPath.position.set(0,.02,19.5);alleyPath.receiveShadow=true;scene.add(alleyPath);
@@ -641,11 +646,93 @@ for(let ki=0;ki<3;ki++){const key=new THREE.Group();
  key.position.set(.02+(ki-1)*.05,.4,.47);key.rotation.z=(ki-1)*.35;friend.add(key)}
 // nameplate on wall above him
 const achrafPlateTex=texture((g,w,h)=>{g.fillStyle='#2a1d10';g.fillRect(0,0,w,h);g.strokeStyle='#c9a24d';g.lineWidth=8;g.strokeRect(10,10,w-20,h-20);
- g.fillStyle='#ffdf9e';g.font='bold 42px sans-serif';g.textAlign='center';g.fillText('أشرف · عساس القصبة',w/2,h/2+20)},512,128,1,1);
-const achrafPlate=new THREE.Mesh(new THREE.BoxGeometry(1.15,.3,.05),new THREE.MeshStandardMaterial({map:achrafPlateTex,roughness:.8}));
-achrafPlate.position.set(0,2.32,-.38);achrafPlate.rotation.x=-.12;friend.add(achrafPlate);
+ g.fillStyle='#ffdf9e';g.font='bold 54px sans-serif';g.textAlign='center';g.fillText('أشرف · عساس القصبة',w/2,h/2+24)},640,160,1,1);
+const achrafPlate=new THREE.Mesh(new THREE.BoxGeometry(1.6,.44,.06),
+ new THREE.MeshStandardMaterial({map:achrafPlateTex,emissive:0xffffff,emissiveMap:achrafPlateTex,emissiveIntensity:.75,roughness:.8}));
+achrafPlate.position.set(0,2.62,-.22);achrafPlate.rotation.x=-.18;friend.add(achrafPlate);
+const achrafPlateGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc766,transparent:true,opacity:.4,depthWrite:false}));
+achrafPlateGlow.scale.set(2.4,.9,1);achrafPlateGlow.position.set(0,2.62,-.1);friend.add(achrafPlateGlow);
 colliders.push({x:2.62,z:20.1,hx:.85,hz:.62});
 let friendAwake=0,snoreTimer=3,darkWhisperTimer=6;
+// Potato-head companion in a suit, sitting beside Achraf drinking tea
+const potato=new THREE.Group();potato.position.set(2.62,0,21.95);potato.rotation.y=-Math.PI/2;scene.add(potato);
+let potatoHead=null,potatoArm=null,potatoMouth=null,potatoTalk=0,potatoCooldown=0;
+{const suitM=new THREE.MeshStandardMaterial({color:0x1c2432,roughness:.85});
+ const shirtM=new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:.9});
+ const pm=(geo,mat,x,y,z,rx=0,ry=0,rz=0,parent=potato)=>{const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+ pm(new THREE.BoxGeometry(1.0,.05,1.5),new THREE.MeshStandardMaterial({map:weaveTex('#274156','#d8c58f'),roughness:1}),0,.03,.35);
+ pm(new THREE.SphereGeometry(.3,18,14),suitM,0,.3,-.02).scale.set(1.15,.72,1);
+ const torso=pm(new THREE.CapsuleGeometry(.3,.48,6,16),suitM,0,.8,-.12,-.14);torso.scale.set(1.12,1,.82);
+ pm(new THREE.SphereGeometry(.27,16,12),suitM,0,1.1,-.18,-.14).scale.set(1.3,.66,.85);
+ const shirt=pm(new THREE.PlaneGeometry(.3,.52),shirtM,0,.92,.17,-.14);
+ pm(new THREE.BoxGeometry(.09,.5,.02),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.7}),0,.9,.19,-.14); // tie
+ for(const sx of[-1,1]){ // lapels
+  pm(new THREE.BoxGeometry(.16,.44,.02),suitM,sx*.19,.96,.18,-.14,0,sx*.35)}
+ // seated legs in suit trousers + shoes
+ const plimb=(x1,y1,z1,x2,y2,z2,r,mat)=>{const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+  const d=b.clone().sub(a),len=d.length();
+  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,len-r*1.2),5,12),mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  m.castShadow=true;potato.add(m);return m};
+ plimb(-.17,.3,.08,-.24,.2,.66,.13,suitM);plimb(.17,.3,.08,.26,.2,.66,.13,suitM);
+ plimb(-.24,.2,.66,-.3,.11,1.14,.105,suitM);plimb(.26,.2,.66,.34,.11,1.12,.105,suitM);
+ for(const sx of[-.32,.36])pm(new THREE.BoxGeometry(.16,.12,.36),new THREE.MeshStandardMaterial({color:0x141114,roughness:.4}),sx,.09,1.3,-.3);
+ // left arm resting, right arm holding tea glass (sipping)
+ plimb(-.37,1.08,-.14,-.48,.58,.04,.13,suitM);plimb(-.48,.58,.04,-.14,.4,.36,.1,suitM);
+ pm(new THREE.SphereGeometry(.085,12,10),skinMat,-.1,.4,.4).scale.set(.85,.55,1.25);
+ potatoArm=new THREE.Group();potatoArm.position.set(.37,1.08,-.14);potato.add(potatoArm);
+ const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.3,5,12),suitM);
+ upper.position.set(.08,-.24,.04);upper.rotation.z=-.3;upper.castShadow=true;potatoArm.add(upper);
+ const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.26,5,12),suitM);
+ fore.position.set(.02,-.48,.3);fore.rotation.x=1.15;fore.castShadow=true;potatoArm.add(fore);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),skinMat);
+ hand.scale.set(.85,.6,1.2);hand.position.set(-.02,-.42,.52);potatoArm.add(hand);
+ const teaGlass=new THREE.Group();teaGlass.position.set(-.02,-.34,.56);potatoArm.add(teaGlass);
+ const glassM=new THREE.MeshStandardMaterial({color:0xd8e4e0,transparent:true,opacity:.45,roughness:.15,metalness:.1});
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.055,.042,.13,14,1,true),glassM);teaGlass.add(cup);
+ const tea=new THREE.Mesh(new THREE.CylinderGeometry(.05,.04,.09,14),
+  new THREE.MeshStandardMaterial({color:0xb45e14,emissive:0x552a05,roughness:.3}));
+ tea.position.y=-.012;teaGlass.add(tea);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.055,.008,6,18),brass);
+ rim.rotation.x=Math.PI/2;rim.position.y=.065;teaGlass.add(rim);
+ // elongated potato head with the supplied face
+ potatoHead=new THREE.Group();potatoHead.position.set(0,1.62,-.2);potato.add(potatoHead);
+ const potatoSkinTex=texture((g,w,h)=>{g.fillStyle='#c99a5e';g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(${110+Math.random()*70},${70+Math.random()*45},30,${.25+Math.random()*.5})`;
+   g.beginPath();g.arc(Math.random()*w,Math.random()*h,1+Math.random()*4,0,7);g.fill()}},256,256,2,2);
+ const skullP=new THREE.Mesh(new THREE.SphereGeometry(.34,26,22),
+  new THREE.MeshStandardMaterial({map:potatoSkinTex,roughness:.82}));
+ skullP.scale.set(.8,1.28,.86);skullP.castShadow=true;potatoHead.add(skullP);
+ const potatoFaceTex=texLoader.load('potato-face.jpg');potatoFaceTex.colorSpace=THREE.SRGBColorSpace;potatoFaceTex.anisotropy=4;
+ const faceP=new THREE.Mesh(new THREE.CylinderGeometry(.335,.3,.76,24,1,true,-.92,1.84),
+  new THREE.MeshStandardMaterial({map:potatoFaceTex,emissive:0xffffff,emissiveMap:potatoFaceTex,emissiveIntensity:.28,roughness:.7,transparent:true,side:THREE.DoubleSide}));
+ faceP.position.set(0,-.02,.035);faceP.scale.set(.92,1,1);potatoHead.add(faceP);
+ potatoMouth=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),
+  new THREE.MeshStandardMaterial({color:0x4a2418,roughness:.7}));
+ potatoMouth.scale.set(1.2,.16,.4);potatoMouth.position.set(0,-.3,.27);potatoHead.add(potatoMouth);
+ pm(new THREE.CylinderGeometry(.09,.11,.24,12),skinMat,0,1.24,-.18,-.1); // neck
+ // tea tray with teapot + glasses between Achraf and potato (world space)
+ const tray=new THREE.Group();tray.position.set(1.92,0,21.05);scene.add(tray);
+ const trayTop=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.035,24),brass);
+ trayTop.position.y=.3;trayTop.castShadow=true;tray.add(trayTop);
+ const trayLeg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.3,10),iron);
+ trayLeg.position.y=.15;tray.add(trayLeg);
+ const potBody=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),
+  new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:.9,roughness:.25}));
+ potBody.scale.set(1,.82,1);potBody.position.y=.45;potBody.castShadow=true;tray.add(potBody);
+ const spout=new THREE.Mesh(new THREE.CylinderGeometry(.02,.045,.3,10),potBody.material);
+ spout.position.set(-.2,.52,0);spout.rotation.z=.95;tray.add(spout);
+ const potHandle=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,8,18),iron);
+ potHandle.position.set(.19,.5,0);potHandle.rotation.z=-.4;tray.add(potHandle);
+ const potLid=new THREE.Mesh(new THREE.ConeGeometry(.07,.09,14),brass);
+ potLid.position.y=.61;tray.add(potLid);
+ for(const [gx,gz] of [[.24,.18],[-.05,.3],[.1,-.28]]){
+  const gl2=new THREE.Mesh(new THREE.CylinderGeometry(.05,.04,.12,12),
+   new THREE.MeshStandardMaterial({color:0xb45e14,emissive:0x552a05,transparent:true,opacity:.9,roughness:.3}));
+  gl2.position.set(gx,.38,gz);tray.add(gl2)}}
+colliders.push({x:2.62,z:21.95,hx:.8,hz:.6});
 
 // ---- The douar: whole village to roam (south of the arch) ----
 const douarPath=new THREE.Mesh(new THREE.PlaneGeometry(7,26),new THREE.MeshStandardMaterial({...pbr('ground',3,10),color:0x8f7d66,roughness:.97}));
@@ -742,7 +829,192 @@ ribbon.rotation.y=Math.PI/2;artifact.add(ribbon);
 const artifactGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd98a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
 artifactGlow.scale.set(2.1,2.1,1);artifact.add(artifactGlow);
 colliders.push({x:3.6,z:-35.6,hx:.75,hz:.55});
-let treasureOpened=false,endingT=-1,teaserEl=null;
+let treasureOpened=false,endingT=-1,teaserEl=null,cineT=-1,cineEl=null,cineFlags={};
+// ---- Opening cinematic set: dusk road to the kasbah (x=70, off-map) ----
+const cineSet=new THREE.Group();scene.add(cineSet);
+const roadCurveX=z=>70+Math.sin(z*.038)*6.5*Math.min(1,Math.max(0,(z-2)/46));
+{const sand=new THREE.Mesh(new THREE.PlaneGeometry(90,140),new THREE.MeshStandardMaterial({...pbr('ground',12,16),color:0x9a7c5c,roughness:1}));
+ sand.rotation.x=-Math.PI/2;sand.position.set(70,-.02,70);sand.scale.set(1.4,1.9,1);sand.receiveShadow=true;cineSet.add(sand);
+ const roadMat=new THREE.MeshStandardMaterial({color:0x232326,roughness:.95});
+ const dashMat=new THREE.MeshBasicMaterial({color:0xd8d2b8});
+ for(let z=176;z>-22;z-=4){const cx=roadCurveX(z),ang=Math.atan2(roadCurveX(z-4)-cx,-4);
+  const seg=new THREE.Mesh(new THREE.PlaneGeometry(7,4.6),roadMat);
+  seg.rotation.set(-Math.PI/2,0,ang);seg.position.set(cx,.02,z-2);seg.receiveShadow=true;cineSet.add(seg);
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(.22,1.9),dashMat);
+  d.rotation.set(-Math.PI/2,0,ang);d.position.set(cx,.045,z);cineSet.add(d);
+  for(const off of[-3.35,3.35]){const line=new THREE.Mesh(new THREE.PlaneGeometry(.16,4.4),dashMat);
+   line.rotation.set(-Math.PI/2,0,ang);line.position.set(cx+off*Math.cos(ang),.04,z-2+off*Math.sin(ang));cineSet.add(line)}}
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x5d4630,roughness:1});
+ const leafMat=new THREE.MeshStandardMaterial({color:0x2e5230,roughness:1,flatShading:true});
+ for(let i=0;i<34;i++){const side=i%2?1:-1,pz=168-i*5.6+Math.random()*2,px=roadCurveX(pz)+side*(7.5+Math.random()*4);
+  const palm=new THREE.Group();palm.position.set(px,0,pz);palm.rotation.z=side*.07;cineSet.add(palm);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,5.6,7),trunkMat);
+  trunk.position.y=2.8;trunk.castShadow=true;palm.add(trunk);
+  for(let f=0;f<7;f++){const fr=new THREE.Mesh(new THREE.ConeGeometry(.32,3.1,5),leafMat);
+   const a=f/7*Math.PI*2;fr.position.set(Math.cos(a)*1.15,5.75,Math.sin(a)*1.15);
+   fr.rotation.set(Math.sin(a)*1.15,0,-Math.cos(a)*1.15);fr.scale.set(1,1,.28);palm.add(fr)}
+  const dates=new THREE.Mesh(new THREE.SphereGeometry(.34,8,8),new THREE.MeshStandardMaterial({color:0xb06a28,roughness:.9}));
+  dates.position.y=5.35;palm.add(dates)}
+ const mtnMat=new THREE.MeshStandardMaterial({color:0x2a3040,roughness:1,flatShading:true});
+ const snowMat=new THREE.MeshStandardMaterial({color:0xdfe6f2,roughness:.85,flatShading:true});
+ for(const [mx,mz,mh] of [[34,10,26],[40,-26,32],[102,16,28],[98,-30,36],[58,-52,30],[86,-55,34]]){
+  const m=new THREE.Mesh(new THREE.ConeGeometry(mh*.72,mh,5),mtnMat);m.position.set(mx,mh/2-1,mz);cineSet.add(m);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(mh*.26,mh*.36,5),snowMat);cap.position.set(mx,mh*.82-1,mz);cineSet.add(cap)}
+ const duskTex=texture((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#0a1026');gr.addColorStop(.55,'#3a2a44');gr.addColorStop(.82,'#a85a34');gr.addColorStop(1,'#e08a44');
+  g.fillStyle=gr;g.fillRect(0,0,w,h)},64,512,1,1);
+ const dusk=new THREE.Mesh(new THREE.PlaneGeometry(260,70),new THREE.MeshBasicMaterial({map:duskTex,fog:false}));
+ dusk.position.set(70,24,-78);cineSet.add(dusk);
+ // kasbah silhouette at road end
+ const kb=new THREE.Group();kb.position.set(70,0,-18);cineSet.add(kb);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(24,7.5,2),mud);wall.position.y=3.75;wall.castShadow=wall.receiveShadow=true;kb.add(wall);
+ for(const tx of[-10.5,10.5]){const tw=new THREE.Mesh(new THREE.BoxGeometry(4.2,12.5,4.2),darkMud);
+  tw.position.set(tx,6.25,0);tw.castShadow=true;kb.add(tw);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(5,.8,5),wood);roof.position.set(tx,12.9,0);kb.add(roof)}
+ for(let x=-11;x<=11;x+=2.2){const c=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,2.2),darkMud);
+  c.position.set(x,8,0);kb.add(c)}
+ const winMat=new THREE.MeshBasicMaterial({color:0xffc36b});
+ for(const [wx,wy] of [[-10.5,9],[-6,5],[6.5,5.6],[10.5,8.2],[-3,6.2],[3.4,4.6]]){
+  const w=new THREE.Mesh(new THREE.PlaneGeometry(.55,.8),winMat);w.position.set(wx,wy,1.02);kb.add(w)}
+ const gateDark=new THREE.Mesh(new THREE.PlaneGeometry(4.6,5.2),new THREE.MeshBasicMaterial({color:0x05070c}));
+ gateDark.position.set(0,2.6,1.03);kb.add(gateDark);}
+const cineGateL=new THREE.Group();cineGateL.position.set(67.7,0,-16.9);scene.add(cineGateL);
+const cineGateR=new THREE.Group();cineGateR.position.set(72.3,0,-16.9);scene.add(cineGateR);
+for(const [grp,dir] of [[cineGateL,1],[cineGateR,-1]]){
+ const door=new THREE.Mesh(new THREE.BoxGeometry(2.3,5.2,.22),wood);
+ door.position.set(dir*1.15,2.6,0);door.castShadow=true;grp.add(door);
+ for(const by of[1.1,2.6,4.1]){const beam=new THREE.Mesh(new THREE.BoxGeometry(2.2,.34,.08),darkMud);
+  beam.position.set(dir*1.15,by,.16);grp.add(beam)}}
+for(const lx of[66.9,73.1]){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb45e,transparent:true,opacity:.85,depthWrite:false}));
+ gl.scale.set(3.2,3.2,1);gl.position.set(lx,3.4,-16.4);scene.add(gl)}
+// the car: old Moroccan «هيركات» kei pickup, original model, worn paint
+const car=new THREE.Group();car.position.set(70,0,158);scene.add(car);
+const carWheels=[];let steeringWheel=null,wiperL=null,wiperR=null;
+{const wornTex=texture((g,w,h)=>{g.fillStyle='#7d8b84';g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){g.fillStyle=`rgba(${90+Math.random()*70},${95+Math.random()*60},${85+Math.random()*45},.35)`;
+   g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*7,1+Math.random()*3)}
+  for(let i=0;i<46;i++){const x=Math.random()*w;g.fillStyle=`rgba(122,72,38,${.25+Math.random()*.45})`;
+   g.fillRect(x,Math.random()*h*.5,2+Math.random()*4,26+Math.random()*90)}
+  g.strokeStyle='rgba(40,36,30,.55)';for(let i=0;i<26;i++){g.beginPath();
+   const x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*70,y+(Math.random()-.5)*16);g.stroke()}},512,512,1,1);
+ const paint=new THREE.MeshStandardMaterial({map:wornTex,metalness:.25,roughness:.62});
+ const paintPlain=new THREE.MeshStandardMaterial({color:0x74837b,metalness:.25,roughness:.65});
+ const glass=new THREE.MeshStandardMaterial({color:0x16222e,metalness:.8,roughness:.14,transparent:true,opacity:.82});
+ const darkTrim=new THREE.MeshStandardMaterial({color:0x23211f,roughness:.9});
+ const chrome=new THREE.MeshStandardMaterial({color:0xa9abad,metalness:.85,roughness:.35});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;car.add(m);return m};
+ // flat-front cab (kei style), no hood
+ add(new THREE.BoxGeometry(1.72,.72,.24),paint,0,.68,-1.92);            // flat nose panel
+ add(new THREE.BoxGeometry(1.72,.16,.3),darkTrim,0,.3,-1.94);           // bumper
+ add(new THREE.BoxGeometry(.9,.2,.05),darkTrim,0,.62,-2.05);            // grille
+ add(new THREE.BoxGeometry(1.72,1.06,.16),paint,0,1.42,-.18);           // cab back
+ for(const sx of[-.83,.83])add(new THREE.BoxGeometry(.09,1.06,1.62),paint,sx,1.42,-1.02); // cab sides/doors
+ add(new THREE.BoxGeometry(1.78,.1,1.78),paintPlain,0,1.99,-1.02);      // roof
+ add(new THREE.BoxGeometry(1.6,.62,.06),glass,0,1.62,-1.86,-.1);        // windshield glass
+ for(const sx of[-.8,.8])add(new THREE.BoxGeometry(.05,.58,1.3),glass,sx,1.62,-1.05); // side windows
+ for(const sx of[-.86,.86]){add(new THREE.BoxGeometry(.05,.05,.34),chrome,sx,.98,-.55); // door handles
+  const mir=add(new THREE.BoxGeometry(.07,.3,.2),darkTrim,sx*1.13,1.5,-1.72);       // side mirrors
+  add(new THREE.PlaneGeometry(.15,.24),chrome,sx*1.13,1.5,-1.61)}
+ // open bed with side walls, tailgate, crates and sacks
+ add(new THREE.BoxGeometry(1.72,.14,2.2),paintPlain,0,.62,.95);
+ for(const sx of[-.82,.82])add(new THREE.BoxGeometry(.09,.55,2.2),paint,sx,.95,.95);
+ add(new THREE.BoxGeometry(1.72,.55,.09),paint,0,.95,2.02);
+ const crateM=new THREE.MeshStandardMaterial({...pbr('wood',1,1),color:0x9a7a52,roughness:.95});
+ add(new THREE.BoxGeometry(.72,.55,.72),crateM,-.4,1.0,1.35,0,.25);
+ add(new THREE.BoxGeometry(.6,.45,.6),crateM,.42,.95,1.5,0,-.18);
+ const sackM=new THREE.MeshStandardMaterial({color:0xa68d64,roughness:1});
+ const sack=add(new THREE.SphereGeometry(.42,12,10),sackM,.1,1.02,.55);sack.scale.set(1,.78,1.15);
+ // wheels (small kei wheels)
+ const tire=new THREE.MeshStandardMaterial({color:0x111113,roughness:.95});
+ for(const [wx,wz] of [[-.82,-1.35],[.82,-1.35],[-.82,1.4],[.82,1.4]]){
+  const wheel=new THREE.Group();wheel.position.set(wx,.33,wz);car.add(wheel);carWheels.push(wheel);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.24,18),tire);t.rotation.z=Math.PI/2;wheel.add(t);
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.26,12),chrome);h.rotation.z=Math.PI/2;wheel.add(h)}
+ // round headlights + taillights
+ const hlMat=new THREE.MeshBasicMaterial({color:0xfff2c4});
+ for(const hx of[-.6,.6]){
+  add(new THREE.TorusGeometry(.15,.035,8,20),chrome,hx,.74,-2.06);
+  add(new THREE.CircleGeometry(.14,20),hlMat,hx,.74,-2.07,0,Math.PI);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe9a8,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  gl.scale.set(1.35,1.35,1);gl.position.set(hx,.74,-2.25);gl.name='headGlow';car.add(gl);
+  add(new THREE.BoxGeometry(.3,.14,.06),new THREE.MeshBasicMaterial({color:0xc22a30}),hx,.78,2.08)}
+ // Moroccan plate (generic, original)
+ const plateTex=texture((g,w,h)=>{g.fillStyle='#f2f0e8';g.fillRect(0,0,w,h);
+  g.strokeStyle='#222';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);
+  g.fillStyle='#1a1a1a';g.font='bold 74px Arial';g.textAlign='center';
+  g.fillText('12345',w*.3,h*.72);g.fillText('أ',w*.62,h*.7);g.fillText('6',w*.85,h*.72);
+  g.strokeStyle='#1a1a1a';g.lineWidth=4;g.beginPath();g.moveTo(w*.5,10);g.lineTo(w*.5,h-10);
+  g.moveTo(w*.74,10);g.lineTo(w*.74,h-10);g.stroke()},512,128,1,1);
+ const plateMat=new THREE.MeshBasicMaterial({map:plateTex});
+ add(new THREE.PlaneGeometry(.62,.16),plateMat,0,.34,-2.1,0,Math.PI);
+ add(new THREE.PlaneGeometry(.62,.16),plateMat,0,.62,2.08);
+ // ---- driver-seat interior (first-person) ----
+ const dashM=new THREE.MeshStandardMaterial({color:0x4a4238,roughness:.92,emissive:0x1c1610});
+ add(new THREE.BoxGeometry(1.62,.2,.42),dashM,0,1.06,-1.62);            // dashboard
+ add(new THREE.BoxGeometry(1.62,.34,.1),dashM,0,.82,-1.78);
+ const dashTex=texture((g,w,h)=>{g.fillStyle='#2c2823';g.fillRect(0,0,w,h);
+  // speedometer + fuel dials
+  for(const [cx,r] of [[150,86],[330,58]]){g.fillStyle='#171512';g.beginPath();g.arc(cx,128,r,0,7);g.fill();
+   g.strokeStyle='#d8cfae';g.lineWidth=4;g.stroke();
+   for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;
+    g.beginPath();g.moveTo(cx+Math.cos(a)*(r-14),128+Math.sin(a)*(r-14));
+    g.lineTo(cx+Math.cos(a)*(r-4),128+Math.sin(a)*(r-4));g.stroke()}
+   g.strokeStyle='#c8402e';g.lineWidth=6;g.beginPath();g.moveTo(cx,128);
+   const na=Math.PI*.75+6.2/10*Math.PI*1.5;g.lineTo(cx+Math.cos(na)*(r-18),128+Math.sin(na)*(r-18));g.stroke()}
+  // MED RADIO dial
+  g.fillStyle='#191713';g.fillRect(440,52,300,150);g.strokeStyle='#8a7a55';g.lineWidth=4;g.strokeRect(440,52,300,150);
+  g.fillStyle='#ffb45e';g.font='bold 44px Arial';g.textAlign='center';g.fillText('MED RADIO',590,112);
+  g.fillStyle='#d8cfae';g.font='26px Arial';g.fillText('88.2  FM',590,152);
+  g.strokeStyle='#c8402e';g.lineWidth=5;g.beginPath();g.moveTo(505,176);g.lineTo(505,196);g.stroke();
+  g.strokeStyle='#8a7a55';for(let x=465;x<720;x+=26){g.beginPath();g.moveTo(x,182);g.lineTo(x,194);g.stroke()}
+  // vents
+  g.fillStyle='#171512';for(const vx of[30,790])for(let i=0;i<4;i++)g.fillRect(vx,70+i*26,120,12)},1024,256,1,1);
+ const dashFace=new THREE.Mesh(new THREE.PlaneGeometry(1.56,.39),
+  new THREE.MeshStandardMaterial({map:dashTex,emissive:0xffffff,emissiveMap:dashTex,emissiveIntensity:.95,roughness:.9}));
+ dashFace.position.set(0,1.09,-1.5);dashFace.rotation.x=-.22;car.add(dashFace);
+ // steering wheel (turns while driving)
+ steeringWheel=new THREE.Group();steeringWheel.position.set(-.4,.97,-1.26);steeringWheel.scale.setScalar(.92);steeringWheel.rotation.x=-.42;car.add(steeringWheel);
+ const swRim=new THREE.Mesh(new THREE.TorusGeometry(.27,.032,10,28),darkTrim);steeringWheel.add(swRim);
+ for(const a of[0,2.1,4.2]){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.5,.045,.03),darkTrim);
+  spoke.rotation.z=a;steeringWheel.add(spoke)}
+ const swHub=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.07,14),darkTrim);
+ swHub.rotation.x=Math.PI/2;steeringWheel.add(swHub);
+ const column=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.34,8),darkTrim);
+ column.position.set(-.4,.94,-1.42);column.rotation.x=1.1;car.add(column);
+ // seats + gear stick
+ const seatM=new THREE.MeshStandardMaterial({color:0x5d4a38,roughness:1});
+ for(const sx of[-.42,.42]){add(new THREE.BoxGeometry(.62,.14,.58),seatM,sx,.62,-.72);
+  add(new THREE.BoxGeometry(.62,.78,.14),seatM,sx,1.05,-.42,-.12)}
+ add(new THREE.CylinderGeometry(.02,.025,.34,8),darkTrim,-.05,.78,-1.05,.25);
+ add(new THREE.SphereGeometry(.05,10,8),darkTrim,-.05,.96,-1.1);
+ // windshield dust/reflection layer + wipers + rearview mirror
+ const dustTex=texture((g,w,h)=>{g.clearRect(0,0,w,h);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(230,220,195,${.05+Math.random()*.22})`;
+   g.fillRect(Math.random()*w,Math.random()*h,1.6,1.6)}
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,180,110,.16)');
+  gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(140,170,255,.12)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h)},512,256,1,1);
+ const shield=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.6),
+  new THREE.MeshBasicMaterial({map:dustTex,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));
+ shield.position.set(0,1.62,-1.84);shield.rotation.x=-.1;car.add(shield);
+ for(const [wx,ref] of [[-.4,'L'],[.4,'R']]){
+  const wiper=new THREE.Group();wiper.position.set(wx,1.34,-1.9);car.add(wiper);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.025,.52,.02),darkTrim);
+  arm.position.y=.26;wiper.add(arm);
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.035,.56,.025),darkTrim);
+  blade.position.set(.05,.3,0);blade.rotation.z=.18;wiper.add(blade);
+  wiper.rotation.z=wx<0?1.25:-1.25;
+  if(ref==='L')wiperL=wiper;else wiperR=wiper}
+ add(new THREE.BoxGeometry(.44,.13,.04),darkTrim,0,1.86,-1.72);
+ add(new THREE.PlaneGeometry(.4,.1),chrome,0,1.86,-1.69);
+ for(const sx of[-.79,.79])add(new THREE.BoxGeometry(.07,1.0,.09),darkTrim,sx,1.55,-1.84,-.1); // A-pillars
+ const dome=new THREE.Mesh(new THREE.BoxGeometry(.5,.04,.18),new THREE.MeshBasicMaterial({color:0xffd9a0}));
+ dome.position.set(0,1.93,-.95);car.add(dome);
+}
+const headLight=new THREE.SpotLight(0xffe2b0,260,55,.62,.7,1.6);
+headLight.position.set(70,1,74);scene.add(headLight,headLight.target);headLight.target.position.set(70,0,40);
+
 // ---- The jinn guarding the treasure: smoky apparitions, never fully clear ----
 const jinn=new THREE.Group();scene.add(jinn);
 const jinnMats=[];
@@ -955,26 +1227,45 @@ const tvStatic=new Howl({src:['audio/tv-static.mp3'],loop:true,volume:0});
 const snoreSnd=new Howl({src:['audio/snore.mp3'],volume:.6});
 const achrafVoice=new Howl({src:['audio/achraf-voice.mp3'],volume:1});
 achrafVoice.pos(2.62,1.55,20.1);achrafVoice.pannerAttr({panningModel:'HRTF',distanceModel:'inverse',refDistance:1.6,maxDistance:14,rolloffFactor:1.1});
+const potatoVoice=new Howl({src:['audio/potato-voice.mp3'],volume:1});
+potatoVoice.pos(2.62,1.5,21.95);potatoVoice.pannerAttr({panningModel:'HRTF',distanceModel:'inverse',refDistance:1.6,maxDistance:14,rolloffFactor:1.1});
+function potatoSpeak(){if(potatoTalk>0||potatoCooldown>0)return;potatoTalk=6.2;potatoCooldown=26;
+ potatoVoice.stop();potatoVoice.play();
+ message('🥔 سير تلعب، راك غادي تجيبها فراسك، سير!',5200)}
 const dripSnd=new Howl({src:['audio/drip.mp3'],volume:.5});let dripTimer=4;
 
 // Achraf radio: real Med Radio live stream (official homepage medradio.ma,
 // Infomaniak stream) when online; simulated station loop as offline fallback.
 const MEDRADIO_STREAM='https://medradio.ice.infomaniak.ch/medradio-128.mp3';
 const radioFallback=new Howl({src:['audio/radio-fallback.mp3'],loop:true,volume:0});
-let radioLive=null,radioLiveOk=false,radioStarted=false;
+let radioLive=null,radioLiveOk=false,radioStarted=false,radioWatch=null,radioRetry=0;
+function radioFallbackOn(){try{if(!radioFallback.playing())radioFallback.play()}catch(e){}}
+function radioTryLive(){
+ if(navigator.onLine===false){radioLiveOk=false;radioFallbackOn();return}
+ try{if(radioLive){radioLive.pause();radioLive.removeAttribute('src');radioLive.load()}}catch(e){}
+ radioLiveOk=false;
+ try{radioLive=new Audio();radioLive.preload='auto';
+  radioLive.src=MEDRADIO_STREAM;radioLive.volume=0;
+  radioLive.addEventListener('playing',()=>{radioLiveOk=true;clearTimeout(radioWatch);
+   try{radioFallback.pause()}catch(e){}});
+  const fail=()=>{if(radioLiveOk){radioLiveOk=false}radioFallbackOn()};
+  radioLive.addEventListener('error',fail);
+  radioLive.addEventListener('stalled',()=>{setTimeout(()=>{if(radioLive&&radioLive.readyState<3){radioLiveOk=false;radioFallbackOn()}},2500)});
+  radioLive.play().catch(fail);
+  clearTimeout(radioWatch);
+  radioWatch=setTimeout(()=>{if(!radioLiveOk)radioFallbackOn()},3500);
+ }catch(e){radioFallbackOn()}}
 function startRadio(){
  if(radioStarted)return;radioStarted=true;
- if(navigator.onLine!==false){
-  try{radioLive=new Audio();radioLive.crossOrigin='anonymous';radioLive.preload='none';
-   radioLive.src=MEDRADIO_STREAM;radioLive.volume=0;
-   radioLive.addEventListener('playing',()=>{radioLiveOk=true});
-   radioLive.addEventListener('error',()=>{radioLiveOk=false;
-    if(!radioFallback.playing())radioFallback.play()});
-   radioLive.play().catch(()=>{radioLiveOk=false;
-    if(!radioFallback.playing())radioFallback.play()});
-  }catch(e){if(!radioFallback.playing())radioFallback.play()}
- }else if(!radioFallback.playing())radioFallback.play();
+ addEventListener('offline',()=>{radioLiveOk=false;try{radioLive&&radioLive.pause()}catch(e){}radioFallbackOn()});
+ addEventListener('online',()=>radioTryLive());
+ radioTryLive();
 }
+function radioTargetVol(){
+ if(muted)return 0;
+ if(cineT>=0)return cineT<36?.85:cineT<38.5?.4:Math.max(0,.4-(cineT-38.5)*.12);
+ const rd=Math.hypot(camera.position.x-2.1,camera.position.z-19.4);
+ return Math.max(0,Math.min(.85,1.05-rd*.09));}
 let muted=localStorage.getItem('atlas-kasbah-muted')==='1';Howler.mute(muted);
 const whisperLines=['همس: «ارجع…»','همس: «المخطوط ديالي…»','همس: «سمعتيني؟»'];let whisperIdx=0;
 function whisperPlay(){whisper.play();message(whisperLines[whisperIdx++%whisperLines.length])}
@@ -1013,7 +1304,7 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'إيقاف مؤقت':'Pause','▶ متابعة':'▶ Reprendre','الجودة: تبديل':'Qualité : changer','حفظ وخروج للقائمة':'Sauvegarder et quitter','الصوت: كتم/تشغيل':'Son : muet/activer',
 'لغز المرايا':'Énigme des miroirs','مرآة ':'Miroir ','الضوء وصل… تحلات غرفة البرج':'La lumière est arrivée… la chambre de la tour s’ouvre',
 'لغز الساعة':'Énigme de l’horloge','+ ساعة':'+ heure','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Valider','ماشي هاد الوقت…':'Ce n’est pas la bonne heure…',
-'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer','القائمة الرئيسية':'Menu principal','🏆 لقيتي الكنز!':'🏆 Tu as trouvé le trésor !','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Bonne réponse… le coffre s’ouvre et le djinn fuit avec la première lumière de l’aube','المهمة الجاية باقي كاينة… تسنى التحديث':'La prochaine mission arrive… attends la mise à jour',
+'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer','القائمة الرئيسية':'Menu principal','🏆 لقيتي الكنز!':'🏆 Tu as trouvé le trésor !','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Bonne réponse… le coffre s’ouvre et le djinn fuit avec la première lumière de l’aube','المهمة الجاية باقي كاينة… تسنى التحديث':'La prochaine mission arrive… attends la mise à jour','الطريق طويلة… وميد راديو كيرافقك في الطوموبيل':'La route est longue… Med Radio t’accompagne dans la voiture','وصلتي… القصبة ساكتة بزاف':'Tu es arrivé… la kasbah est trop silencieuse','نزلتي من الطوموبيل… الباب كيستناك':'Tu descends de la voiture… la porte t’attend','📻 ميد راديو مباشرة':'📻 Med Radio en direct','📻 راديو الأطلس (بلا إنترنت)':'📻 Radio Atlas (hors ligne)','🥔 سير تلعب، راك غادي تجيبها فراسك، سير!':'🥔 Va jouer, tu vas te faire mal, va !','🥔 اضغط تفاعل باش يهضر معاك صاحب أشرف':'🥔 Interagis pour parler à l’ami d’Achraf',
 'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','خليني نعس… القصبة ما كترحمش':'Laisse-moi dormir… la kasbah ne pardonne pas','الجن: «شحال من صفحة في خريطة الكنز؟»':'Le djinn : « Combien de pages dans la carte du trésor ? »','خمسة':'Cinq','سبعة':'Sept','عشرة':'Dix','الجن: «فين مخبي صندوق الكنز؟»':'Le djinn : « Où est caché le coffre ? »','في البئر':'Dans le puits','في السرداب تحت القصبة':'Dans la cave sous la kasbah','في السوق':'Au marché','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'Le djinn : « Que dois-tu faire avant l’aube ? »','تنعس في الزقاق':'Dormir dans la ruelle','تقرا الصفحات وتجاوب الجن':'Lire les pages et répondre au djinn','تطفي المصباح وتهرب':'Éteindre la lampe et fuir','👁️ الجن حارس الكنز':'👁️ Le djinn gardien du trésor','المصباح شعل':'Lampe allumée','المصباح طفا':'Lampe éteinte','تخطي ⏭':'Passer ⏭'},
 en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، الثانية مرتين، الثالثة بلا تدوير. الهمس كيزيد ملي تقرب.':'Turn each mirror so the light passes: first once, second twice, third not at all.',
 'الساعة واقفة. الصفحة قالت: توقفت في 03:15. الوقت الآن ':'The clock is stopped. The page said: 03:15. Current time ',
@@ -1046,7 +1337,7 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'إيقاف مؤقت':'Paused','▶ متابعة':'▶ Resume','الجودة: تبديل':'Quality: switch','حفظ وخروج للقائمة':'Save and exit to menu','الصوت: كتم/تشغيل':'Sound: mute/unmute',
 'لغز المرايا':'Mirror puzzle','مرآة ':'Mirror ','الضوء وصل… تحلات غرفة البرج':'The light arrived… the tower room opens',
 'لغز الساعة':'Clock puzzle','+ ساعة':'+ hour','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Confirm','ماشي هاد الوقت…':'Not that time…',
-'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again','القائمة الرئيسية':'Main menu','🏆 لقيتي الكنز!':'🏆 You found the treasure!','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Correct… the treasure chest opens and the jinn flees with the first dawn light','المهمة الجاية باقي كاينة… تسنى التحديث':'The next mission is still coming… wait for the update',
+'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again','القائمة الرئيسية':'Main menu','🏆 لقيتي الكنز!':'🏆 You found the treasure!','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Correct… the treasure chest opens and the jinn flees with the first dawn light','المهمة الجاية باقي كاينة… تسنى التحديث':'The next mission is still coming… wait for the update','الطريق طويلة… وميد راديو كيرافقك في الطوموبيل':'The road is long… Med Radio keeps you company in the car','وصلتي… القصبة ساكتة بزاف':'You arrived… the kasbah is too quiet','نزلتي من الطوموبيل… الباب كيستناك':'You get out of the car… the gate awaits','📻 ميد راديو مباشرة':'📻 Med Radio live','📻 راديو الأطلس (بلا إنترنت)':'📻 Atlas Radio (offline)','🥔 سير تلعب، راك غادي تجيبها فراسك، سير!':'🥔 Go play, you are going to hurt yourself, go!','🥔 اضغط تفاعل باش يهضر معاك صاحب أشرف':'🥔 Interact to talk to Achraf’s friend',
 'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','خليني نعس… القصبة ما كترحمش':'Let me sleep… the kasbah shows no mercy','الجن: «شحال من صفحة في خريطة الكنز؟»':'The jinn: “How many pages in the treasure map?”','خمسة':'Five','سبعة':'Seven','عشرة':'Ten','الجن: «فين مخبي صندوق الكنز؟»':'The jinn: “Where is the treasure chest hidden?”','في البئر':'In the well','في السرداب تحت القصبة':'In the cellar under the kasbah','في السوق':'In the market','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'The jinn: “What must you do before dawn?”','تنعس في الزقاق':'Sleep in the alley','تقرا الصفحات وتجاوب الجن':'Read the pages and answer the jinn','تطفي المصباح وتهرب':'Turn off the flashlight and run','👁️ الجن حارس الكنز':'👁️ The jinn guarding the treasure','المصباح شعل':'Flashlight on','المصباح طفا':'Flashlight off','تخطي ⏭':'Skip ⏭'}};
 function tr(s){if(lang==='ar')return s;const d=I18N[lang]||{};if(d[s])return d[s];
  for(const k of Object.keys(d))if(s.startsWith(k))return d[k]+s.slice(k.length);return s}
@@ -1075,7 +1366,7 @@ const objectives=[
 'الفصل الأخير · الكنز: افتح صندوق الكنز في السرداب… الجن كيستناك',
 'طلع الفجر. خرجت من قصبة الأطلس. شكرا للعب — Youssef Oumalk'];
 let pagesGot=0,cellarPages=0,paused=false;
-function saveGame(){localStorage.setItem('atlas-kasbah-save',JSON.stringify({stage,battery,pagesGot,cellarPages,treasureOpened,x:camera.position.x,z:camera.position.z,yaw}))}
+function saveGame(){if(cineT>=0)return;localStorage.setItem('atlas-kasbah-save',JSON.stringify({stage,battery,pagesGot,cellarPages,treasureOpened,x:camera.position.x,z:camera.position.z,yaw}))}
 function applyStage(){
  page.visible=stage<1;key.visible=stage<2;
  if(stage>=3){gate.rotation.y=-1.15;gate.position.x=-2.1;gateCollider.off=true}
@@ -1136,8 +1427,27 @@ function showIntro(){introDone=false;paused=true;const lines=introLines[lang]||i
    introTimers.push(setTimeout(endIntro,(total+.4)*1000))}});
  introAudio.play()}
 $('introSkip').onclick=endIntro;
+function startCinematic(){cineT=0;cineFlags={};paused=true;$('hud').style.display='none';
+ sky.material.color.setHex(0xa06a52);
+ if(!cineEl){cineEl=document.createElement('div');
+  cineEl.innerHTML='<div id="cineBarT" style="position:fixed;top:0;left:0;right:0;height:7vh;background:#000;z-index:12"></div>'+
+   '<div id="cineBarB" style="position:fixed;bottom:0;left:0;right:0;height:7vh;background:#000;z-index:12"></div>'+
+   '<div id="cineSub" style="position:fixed;bottom:9vh;left:50%;transform:translateX(-50%);z-index:13;background:#000a;color:#ffe9c4;padding:10px 24px;border-radius:999px;font-size:clamp(16px,3vw,23px);text-align:center;pointer-events:none;max-width:92vw"></div>'+
+   '<div id="cineRadio" style="position:fixed;top:9vh;left:18px;z-index:13;background:#000a;color:#ffdf9e;padding:7px 16px;border-radius:999px;font-size:15px;pointer-events:none"></div>'+
+   '<div id="cineFade" style="position:fixed;inset:0;background:#000;z-index:14;opacity:1;pointer-events:none"></div>'+
+   '<button id="cineSkip" style="position:fixed;bottom:9vh;right:18px;z-index:15;font-size:17px;border:1px solid #fff6;border-radius:999px;padding:9px 22px;background:#000a;color:#fff"></button>';
+  document.body.appendChild(cineEl);
+  document.getElementById('cineSkip').onclick=()=>endCinematic();}
+ cineEl.style.display='block';
+ document.getElementById('cineSkip').textContent=tr('تخطي ⏭');
+ car.position.set(roadCurveX(158),0,158);cineGateL.rotation.y=0;cineGateR.rotation.y=0;}
+function endCinematic(){if(cineT<0)return;cineT=-1;
+ if(cineEl)cineEl.style.display='none';
+ sky.material.color.setHex(0xffffff);
+ camera.position.set(0,1.7,8.5);yaw=0;pitch=0;
+ $('hud').style.display='block';objective();showIntro();}
 function begin(withIntro=false){started=true;startRadio();$('menu').classList.add('hidden');$('hud').style.display='block';objective();try{night.play();heartbeat.play();tvStatic.play()}catch{}
- if(withIntro)showIntro();else startFx()}
+ if(withIntro)startCinematic();else startFx()}
 $('start').onclick=()=>{stage=0;battery=100;pagesGot=0;cellarPages=0;camera.position.set(0,1.7,8.5);yaw=0;localStorage.removeItem('atlas-kasbah-save');begin(true)};
 $('continue').onclick=()=>{try{const save=JSON.parse(localStorage.getItem('atlas-kasbah-save')||'{}');stage=save.stage||0;battery=save.battery||100;pagesGot=save.pagesGot||0;cellarPages=save.cellarPages||0;treasureOpened=!!save.treasureOpened||stage>=11;if(treasureOpened)dawnVisuals(1);camera.position.set(save.x||0,1.7,(save.z>10.5&&stage<3)?8.5:(save.z??8.5));yaw=save.yaw||0}catch{}begin(stage===0&&localStorage.getItem('atlas-kasbah-intro-heard-141')!=='1')};
 // Custom multi-touch controls: left joystick (pointerId-tracked) + right-half drag look.
@@ -1194,6 +1504,7 @@ function interact(){
  if(clue){clue.got=true;clue.mesh.visible=false;cluesGot++;pageSnd.play();battery=Math.min(100,battery+20);
   message(clue.txt+' ('+cluesGot+'/6)');objective();saveGame();return}
  if(stage>=10&&!treasureOpened&&near(3.6,-35.6,2.8)){openJinnQuiz();return}
+ if(near(2.62,21.95,2.6)){potatoSpeak();return}
  if(near(2.62,20.1,2.7)){if(friendAwake<=0){friendAwake=12;snoreSnd.stop();achrafVoice.stop();achrafVoice.play();
    message('أشرف عساس القصبة: «خليني نعس… رد بالك من الجن»',10000)}return}
  const vd=villageDoors.find(d=>near(d.x,d.z,2.4));
@@ -1232,12 +1543,42 @@ const _dir=new THREE.Vector3(),_aim=new THREE.Vector3(),_lens=new THREE.Vector3(
 const clock=new THREE.Clock();let frameMs=16,adaptTimer=0,saveTimer=0,stepTimer=0;const vel={x:0,z:0};let bobPhase=0;
 function animate(){requestAnimationFrame(animate);
  if(!started){clock.getDelta();return} // menu is a photo; no 3D render behind it
- const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.elapsedTime;
  if(started&&!paused){const {f,s}=inputVector(move,keys);const speed=(running||keys.shift)?6.2:3.6;const v=velocity(f,s,yaw,speed);
   vel.x+=(v.x-vel.x)*Math.min(1,dt*10);vel.z+=(v.z-vel.z)*Math.min(1,dt*10);
   camera.position.x+=vel.x*dt;camera.position.z+=vel.z*dt;collide(camera.position);
   bobPhase+=Math.hypot(vel.x,vel.z)*dt*1.9;camera.position.y=1.7+Math.sin(bobPhase)*.045*Math.min(1,Math.hypot(vel.x,vel.z)/3);if(torchOn)battery=Math.max(12,battery-dt*.05);
   heartbeat.volume(camera.position.z<-27?.55:0);const bp=Math.round(battery);if(bp!==animate._bp){animate._bp=bp;$('battery').textContent='🔦 '+bp+'%'}}
+ if(cineT>=0){cineT+=Math.min(rawDt,.25);const ct=cineT;
+  const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+  if(ct<38){const k=ease(ct/36);car.position.z=158-152*k;car.position.x=roadCurveX(car.position.z);
+   const aheadX=roadCurveX(car.position.z-6);
+   car.rotation.y=Math.atan2(-(aheadX-car.position.x),6);
+   carWheels.forEach(w=>w.rotation.x-=dt*(20*(1-k)+.3));
+   if(steeringWheel)steeringWheel.rotation.z=Math.max(-1.1,Math.min(1.1,(aheadX-car.position.x)*.55))*(1-k*.7);
+   if(wiperL){const sw=(ct>12&&ct<13.4)||(ct>25&&ct<26.4)?Math.sin((ct%12.6)/1.4*Math.PI)*1.5:0;
+    wiperL.rotation.z=1.25-sw;wiperR.rotation.z=-1.25+sw}
+   const seatX=car.position.x-.4*Math.cos(car.rotation.y),seatZ=car.position.z-.78;
+   if(ct<35.6){camera.position.set(seatX,1.4+Math.sin(ct*13)*.008,seatZ);
+    yaw=car.rotation.y+Math.sin(ct*.5)*.05;pitch=-.03+Math.sin(ct*9)*.006}
+   else{const ek=ease((ct-35.6)/2.4); // park, open door, step out
+    camera.position.set(seatX-1.6*ek,1.4+.3*ek,seatZ+1.1*ek);
+    yaw=car.rotation.y-.6*ek*(1-ek)*2;pitch=-.03}}
+  else if(ct<44.8){const k=ease((ct-38)/6.8);
+   camera.position.set(68.5+1.5*k,1.7+Math.sin(ct*7)*.035,5.2-20.2*k);
+   yaw=Math.sin(ct*.8)*.05;pitch=-.03;
+   const gk=ease((ct-40.8)/1.8);cineGateL.rotation.y=-1.5*gk;cineGateR.rotation.y=1.5*gk;}
+  if(ct>36.4&&!cineFlags.lightsOff){cineFlags.lightsOff=1;headLight.intensity=0;
+   car.traverse(o=>{if(o.name==='headGlow')o.material.opacity=0});knock.play()}
+  if(ct>37&&!cineFlags.door){cineFlags.door=1;creak.rate(.8);creak.play();setTimeout(()=>{creak.rate(1)},900)}
+  if(ct>41&&!cineFlags.gateCreak){cineFlags.gateCreak=1;creak.play();whisperPlay()}
+  headLight.position.set(car.position.x,1,car.position.z-2.2);
+  headLight.target.position.set(car.position.x,0,car.position.z-26);
+  const sub=document.getElementById('cineSub'),fade=document.getElementById('cineFade'),rl=document.getElementById('cineRadio');
+  if(sub)sub.textContent=tr(ct<33?'الطريق طويلة… وميد راديو كيرافقك في الطوموبيل':ct<38?'وصلتي… القصبة ساكتة بزاف':'نزلتي من الطوموبيل… الباب كيستناك');
+  if(rl)rl.textContent=tr(radioLiveOk?'📻 ميد راديو مباشرة':'📻 راديو الأطلس (بلا إنترنت)');
+  if(fade)fade.style.opacity=ct<1.2?1-ct/1.2:ct>43.9?Math.min(1,(ct-43.9)/1.5):0;
+  if(ct>=45.6)endCinematic();}
  camera.rotation.set(pitch,yaw,0,'YXZ');
  const dir=_dir;camera.getWorldDirection(dir);
  const aimPoint=_aim.copy(camera.position).addScaledVector(dir,VM_AIM);
@@ -1245,17 +1586,17 @@ function animate(){requestAnimationFrame(animate);
  torch.position.copy(lensPos);torch.target.position.copy(aimPoint);
  torchHot.position.copy(lensPos);torchHot.target.position.copy(aimPoint);
  const flick=(jinn.visible&&jinnActive>0)?(Math.random()<.3?.15:.55+Math.random()*.5):battery<32?(Math.random()<.12?.25:.75+Math.random()*.35):(.94+noise2D(t*2.2,0)*.06);
- const tPow=torchOn?(battery>15?1:.4)*flick:0;
+ const tPow=cineT>=0?0:torchOn?(battery>15?1:.4)*flick:0;
  torch.intensity=20*tPow;torchHot.intensity=30*tPow;
  torchLens.material.color.set(torchOn?0xfff6da:0x39404a);torchGlowSprite.material.opacity=torchOn?.55*flick+.2:0;
- viewModel.visible=started;
+ viewModel.visible=started&&cineT<0;
  swayX+=(((yaw-prevYaw)*2.2)-swayX)*Math.min(1,dt*7);swayY+=(((pitch-prevPitch)*2.2)-swayY)*Math.min(1,dt*7);prevYaw=yaw;prevPitch=pitch;
  const spd=Math.hypot(vel.x,vel.z);
  viewModel.position.set(VM_POS.x+Math.sin(bobPhase*.5)*.01*Math.min(1,spd/3)-swayX*.035,
   VM_POS.y+Math.abs(Math.sin(bobPhase))*.014*Math.min(1,spd/3)+swayY*.035+Math.sin(t*1.6)*.003,VM_POS.z);
  viewModel.rotation.set(Math.atan2(-VM_POS.y,VM_AIM)+swayY*.35,
   Math.atan2(VM_POS.x,VM_AIM)-swayX*.35,Math.sin(bobPhase*.5)*.015*Math.min(1,spd/3));
- scene.fog.density=.032+noise2D(t*.07,10)*.007;
+ scene.fog.density=cineT>=0?.011:.032+noise2D(t*.07,10)*.007;
  dust.position.x=noise2D(t*.11,20)*.6;dust.position.z=noise2D(t*.09,30)*.6;
  rayTimer+=dt;if(quality>=1&&rayTimer>.25){rayTimer=0;raycaster.setFromCamera({x:0,y:0},camera);const hit=raycaster.intersectObjects(bvhMeshes,false)[0];wallDist=hit?hit.distance:12;
   torch.angle=THREE.MathUtils.clamp(.34+wallDist*.018,.36,.55);$('cross').style.transform=`translate(-50%,-50%) scale(${wallDist<3?1.7:1})`}
@@ -1270,9 +1611,10 @@ function animate(){requestAnimationFrame(animate);
  dripTimer-=dt;if(started&&dripTimer<=0){dripTimer=3+Math.random()*6;
   if(camera.position.z>11||camera.position.z<-11){dripSnd.volume(.18+Math.random()*.25);dripSnd.play()}}
  villageDoors.forEach(d=>{const target=d.open?d.ry+1.85:d.ry;d.mesh.rotation.y+=(target-d.mesh.rotation.y)*Math.min(1,dt*1.7)});
- if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));const nf=near(2.62,20.1,2.7);const np=stage===6&&near(-6,-25,3.2);
-  doorPrompt.style.display=(nd||nf||np)?'block':'none';
+ if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));const nf=near(2.62,20.1,2.7);const npo=near(2.62,21.95,2.6);const np=stage===6&&near(-6,-25,3.2);
+  doorPrompt.style.display=(nd||nf||np||npo)?'block':'none';
   if(np)doorPrompt.textContent='📜 الصفحة المضوية قدامك… اضغط تفاعل باش تجمعها';
+  else if(npo)doorPrompt.textContent='🥔 اضغط تفاعل باش يهضر معاك صاحب أشرف';
   else if(nf)doorPrompt.textContent=friendAwake>0?'🎙️ أشرف كيهضر…':'😴 اضغط تفاعل باش تفيق العساس أشرف';
   else if(nd)doorPrompt.textContent=nd.open?'🚪 اضغط تفاعل باش تسد الباب':'🚪 اضغط تفاعل باش تحل الباب'}
  // friend breathing / snoring / waking
@@ -1291,17 +1633,30 @@ function animate(){requestAnimationFrame(animate);
   jaw.position.y=-.17-(speaking?Math.abs(Math.sin(t*11))*.018:0);
   Howler.pos(camera.position.x,camera.position.y,camera.position.z);
   const ld=_dir;camera.getWorldDirection(ld);Howler.orientation(ld.x,ld.y,ld.z,0,1,0);
-  {const rd=Math.hypot(camera.position.x-2.1,camera.position.z-19.4);
-   const rv=muted?0:Math.max(0,Math.min(.85,1.05-rd*.09));
-   if(radioLive&&radioLiveOk)radioLive.volume=rv;
-   radioFallback.volume(radioLiveOk?0:rv*.8);
+  {const rv=radioTargetVol();
+   if(radioLiveOk&&radioLive){radioLive.volume+=(rv-radioLive.volume)*Math.min(1,dt*3);
+    radioFallback.volume(radioFallback.volume()*.9)}
+   else{if(rv>.02)radioFallbackOn();
+    radioFallback.volume(radioFallback.volume()+(rv*.85-radioFallback.volume())*Math.min(1,dt*3));
+    if(radioLive)radioLive.volume=0;
+    radioRetry-=dt;
+    if(radioRetry<=0){radioRetry=30;if(navigator.onLine!==false&&started)radioTryLive()}}
    radioGlow.material.opacity=.3+rv*.5}
+  if(potatoHead){const sipC=t%7,sip=sipC<1.2?Math.sin(sipC/1.2*Math.PI):0;
+   if(potatoArm)potatoArm.rotation.x=-sip*1.05;
+   potatoTalk=Math.max(0,potatoTalk-dt);potatoCooldown=Math.max(0,potatoCooldown-dt);
+   const speakingP=potatoTalk>0.4;
+   potatoHead.rotation.x=sip*.34+(speakingP?Math.sin(t*6.4)*.045:Math.sin(t*1.1)*.03);
+   potatoHead.rotation.z=speakingP?Math.sin(t*3.1)*.07:Math.sin(t*.7)*.025;
+   potatoHead.rotation.y=speakingP?Math.sin(t*2.2)*.16:Math.sin(t*.45)*.1;
+   if(potatoMouth)potatoMouth.scale.y=speakingP?.2+Math.abs(Math.sin(t*10.5))*.55:.16;
+   if(started&&cineT<0&&near(2.62,21.95,2.1))potatoSpeak()}
   snoreTimer-=dt;
   if(started&&friendAwake<=0&&snoreTimer<=0){snoreTimer=6+Math.random()*4;
    const fd=Math.hypot(camera.position.x-2.62,camera.position.z-20.1);
    if(fd<8){snoreSnd.rate(.95+Math.random()*.12);snoreSnd.volume(Math.max(.06,.65-fd*.08));snoreSnd.play()}}}
- hemiLight.intensity+=(((torchOn?.42:.16))-hemiLight.intensity)*Math.min(1,dt*4);
- renderer.toneMappingExposure+=(((endingT>=0?1.3:torchOn?.98:.74))-renderer.toneMappingExposure)*Math.min(1,dt*4);
+ hemiLight.intensity+=(((cineT>=0?.62:torchOn?.42:.16))-hemiLight.intensity)*Math.min(1,dt*4);
+ renderer.toneMappingExposure+=(((cineT>=0?1.18:endingT>=0?1.3:torchOn?.98:.74))-renderer.toneMappingExposure)*Math.min(1,dt*4);
  if(started&&!torchOn){darkWhisperTimer-=dt;heartbeat.volume(Math.max(heartbeat.volume(),.22));
   if(darkWhisperTimer<=0){darkWhisperTimer=9+Math.random()*6;whisper.volume(1);whisperPlay()}}
  else whisper.volume(.8);
@@ -1345,7 +1700,7 @@ function animate(){requestAnimationFrame(animate);
   beamCore.visible=beamCone.visible;beamCone.material.uniforms.uFlick.value=flick;beamCore.material.uniforms.uFlick.value=flick;}innerLamp.intensity=13+Math.sin(t*9)*2;cellarLamp.intensity=9+Math.sin(t*7+2)*2;lamp.intensity=16+Math.sin(t*11)*2+Math.random()*2;page.rotation.y+=dt*.7;key.rotation.y+=dt*1.4;key.position.y=1.25+Math.sin(t*2)*.06;water.material.roughness=.04+Math.abs(Math.sin(t*.7))*.05;water.position.y=.75+Math.sin(t*1.3)*.008;
  dust.rotation.y=Math.sin(t*.05)*.02;dust.position.y=Math.sin(t*.35)*.12;
  {const tgt=objectiveTarget();
-  if(started&&tgt){marker.visible=true;marker.position.set(tgt[0],0,tgt[1]);
+  if(started&&tgt&&cineT<0){marker.visible=true;marker.position.set(tgt[0],0,tgt[1]);
    const pu=.85+Math.sin(t*3.2)*.15;markerGlow.scale.set(2.4*pu,2.4*pu,1);
    markerRing.scale.setScalar(1+Math.sin(t*3.2)*.18);markerBeam.material.opacity=.22+Math.sin(t*3.2)*.08;
    const dist=Math.hypot(camera.position.x-tgt[0],camera.position.z-tgt[1]);
@@ -1364,7 +1719,7 @@ function animate(){requestAnimationFrame(animate);
 applyLang();animate();
 if(new URLSearchParams(location.search).has('debug'))window.__kasbah={camera,renderer,scene,quality:()=>quality,
  set:(x,z,y=0,p=0,st)=>{camera.position.set(x,1.7,z);yaw=y;pitch=p;if(st!==undefined){stage=st;objective()}},
- start:()=>{if(!started)begin(false)}};
+ start:()=>{if(!started)begin(false)},cine:()=>cineT,radio:()=>({liveOk:radioLiveOk,fbPlaying:radioFallback.playing(),fbVol:radioFallback.volume(),liveVol:radioLive?radioLive.volume:0})};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer?.setSize(innerWidth,innerHeight)});
 
 const tileColors=['#0d5c63','#d8c58f','#173f5f','#8a3324'];const sequence=[1,3,0,2];let answer=[];
