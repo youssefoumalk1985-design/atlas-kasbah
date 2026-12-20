@@ -920,9 +920,9 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 function tr(s){if(lang==='ar')return s;const d=I18N[lang]||{};if(d[s])return d[s];
  for(const k of Object.keys(d))if(s.startsWith(k))return d[k]+s.slice(k.length);return s}
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
- $('lang').textContent='05 \u00a0 '+tr('اللغة')+': '+({ar:'العربية',fr:'Français',en:'English'})[lang];
+ $('lang').textContent='04 \u00a0 '+tr('اللغة')+': '+({ar:'العربية',fr:'Français',en:'English'})[lang];
  $('start').innerHTML='01 &nbsp; '+tr('لعبة جديدة');$('continue').innerHTML='02 &nbsp; '+tr('متابعة');
- $('about').innerHTML='06 &nbsp; '+tr('عن اللعبة');$('interact').textContent=tr('تفاعل');$('run').textContent=tr('جري');
+ $('about').innerHTML='05 &nbsp; '+tr('عن اللعبة');$('interact').textContent=tr('تفاعل');$('run').textContent=tr('جري');
  document.querySelector('#menu .sub').textContent=tr('كنز مخبي في الدوار والقصبة، كيحرسو جن. اجمع صفحات خريطة الكنز، حل الألغاز، وافتح الصندوق قبل الفجر.');
  $('aboutText').textContent=tr('رعب نفسي مغربي بالصوت والهمسات، بلا وحش ظاهر. لعبة من Youssef Oumalk.');
  document.querySelector('#puzzle h2').textContent=tr('لغز الزليج');
