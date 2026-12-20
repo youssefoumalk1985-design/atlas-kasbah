@@ -3,16 +3,9 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, NoiseEffect, Vigne
 import { N8AOPostPass } from 'n8ao';
 import nipplejs from 'nipplejs';
 import { Howl, Howler } from 'howler';
-import RAPIER from '@dimforge/rapier3d-compat';
-import { Capacitor } from '@capacitor/core';
-import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { createNoise2D } from 'simplex-noise';
-THREE.BufferGeometry.prototype.computeBoundsTree=computeBoundsTree;
-THREE.BufferGeometry.prototype.disposeBoundsTree=disposeBoundsTree;
-THREE.Mesh.prototype.raycast=acceleratedRaycast;
 const noise2D=createNoise2D();
 
-console.info('Atlas Kasbah tools ready', { capacitor: Capacitor.getPlatform() });
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
 renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -110,19 +103,19 @@ const innerLamp=new THREE.PointLight(0xff9a4e,14,15,1.8);innerLamp.position.set(
 const cellarLamp=new THREE.PointLight(0xff7a3c,10,13,1.8);cellarLamp.position.set(0,3,-34);scene.add(cellarLamp);
 
 const bvhMeshes=[];scene.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position&&o!==sky&&o!==moon)bvhMeshes.push(o)});
-for(const m of bvhMeshes)m.geometry.computeBoundsTree();
-const raycaster=new THREE.Raycaster();raycaster.firstHitOnly=true;let rayTimer=0,wallDist=12;
-// Rapier physics world mirrors the kasbah colliders.
-let world=null;RAPIER.init().then(()=>{world=new RAPIER.World({x:0,y:-9.81,z:0});
-for(const c of colliders){const body=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(c.x,2,c.z));world.createCollider(RAPIER.ColliderDesc.cuboid(c.hx,2,c.hz),body)}}).catch(()=>{});
+const raycaster=new THREE.Raycaster();let rayTimer=0,wallDist=12;
+// Collision is simple AABB (collide()) — no physics engine needed.
 
-const composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType});
+let composer=null,ao=null,smaa=null,fxaa=null,godRays=null,bloom=null;
+try{
+composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType});
 composer.addPass(new RenderPass(scene,camera));
-const ao=new N8AOPostPass(scene,camera,innerWidth,innerHeight);ao.configuration.aoRadius=2.2;ao.configuration.intensity=2.4;composer.addPass(ao);
-const bloom=new BloomEffect({intensity:.55,luminanceThreshold:.55});
-const smaa=new SMAAEffect();const fxaa=new FXAAEffect();
-const godRays=new GodRaysEffect(camera,moon,{density:.96,decay:.92,weight:.32,exposure:.34,samples:40,clampMax:1});
+ao=new N8AOPostPass(scene,camera,innerWidth,innerHeight);ao.configuration.aoRadius=2.2;ao.configuration.intensity=2.4;composer.addPass(ao);
+bloom=new BloomEffect({intensity:.55,luminanceThreshold:.55});
+smaa=new SMAAEffect();fxaa=new FXAAEffect();
+godRays=new GodRaysEffect(camera,moon,{density:.96,decay:.92,weight:.32,exposure:.34,samples:40,clampMax:1});
 composer.addPass(new EffectPass(camera,bloom,new NoiseEffect({premultiply:true}),new VignetteEffect({offset:.22,darkness:.72}),new ChromaticAberrationEffect({offset:new THREE.Vector2(.00035,.00035)}),smaa,fxaa,godRays));
+}catch(e){console.warn('Postprocessing off',e);composer=null}
 
 const wind=new Howl({src:['audio/wind.wav'],loop:true,volume:.35});
 const whisper=new Howl({src:['audio/whisper.wav'],volume:.8});
@@ -247,9 +240,9 @@ function applyStage(){
 function objective(){ $('objective').textContent='🎯 '+tr(objectives[Math.min(stage,objectives.length-1)]); applyStage(); }
 function message(t){const m=$('msg');m.textContent=tr(t);m.style.display='block';setTimeout(()=>m.style.display='none',3200)}
 let baseRatio=1,adaptRatio=1;
-function setQuality(){const ratios=[1,Math.min(devicePixelRatio,1.5),Math.min(devicePixelRatio,2)];baseRatio=ratios[quality];adaptRatio=baseRatio;renderer.setPixelRatio(adaptRatio);composer.setSize(innerWidth,innerHeight);
- ao.enabled=quality>=1;ao.configuration.intensity=quality===2?3:2.2;smaa.enabled=quality>=1;fxaa.enabled=quality===0;godRays.enabled=quality===2;
- bloom.intensity=[.35,.55,.8][quality];dust.visible=quality>=1;dust.material.opacity=quality===2?.7:.5;
+function setQuality(){const ratios=[1,Math.min(devicePixelRatio,1.5),Math.min(devicePixelRatio,2)];baseRatio=ratios[quality];adaptRatio=baseRatio;renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight);
+ if(ao)ao.enabled=quality>=1;if(ao)ao.configuration.intensity=quality===2?3:2.2;if(smaa)smaa.enabled=quality>=1;if(fxaa)fxaa.enabled=quality===0;if(godRays)godRays.enabled=quality===2;
+ if(bloom)bloom.intensity=[.35,.55,.8][quality];dust.visible=quality>=1;dust.material.opacity=quality===2?.7:.5;
  moonShaft.visible=lampShaft.visible=quality>=1;moonShaft.material.opacity=quality===2?.08:.05;
  torch.shadow.mapSize.set(quality===2?2048:1024,quality===2?2048:1024);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}$('quality').textContent='03 &nbsp; '+tr('الجودة')+': '+[tr('عادية'),tr('عالية'),'Full HD'][quality]}
 setQuality();
@@ -325,12 +318,12 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  dust.rotation.y=Math.sin(t*.05)*.02;dust.position.y=Math.sin(t*.35)*.12;
  frameMs=frameMs*.95+dt*1000*.05;adaptTimer+=dt;
  if(adaptTimer>2){adaptTimer=0;const fps=1000/Math.max(frameMs,1);
-  if(fps<28&&adaptRatio>baseRatio*.62){adaptRatio=Math.max(baseRatio*.62,adaptRatio*.85);renderer.setPixelRatio(adaptRatio);composer.setSize(innerWidth,innerHeight)}
-  else if(fps>55&&adaptRatio<baseRatio){adaptRatio=Math.min(baseRatio,adaptRatio*1.12);renderer.setPixelRatio(adaptRatio);composer.setSize(innerWidth,innerHeight)}}
- composer.render(dt);
+  if(fps<28&&adaptRatio>baseRatio*.62){adaptRatio=Math.max(baseRatio*.62,adaptRatio*.85);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}
+  else if(fps>55&&adaptRatio<baseRatio){adaptRatio=Math.min(baseRatio,adaptRatio*1.12);renderer.setPixelRatio(adaptRatio);composer?.setSize(innerWidth,innerHeight)}}
+ if(composer)composer.render(dt);else renderer.render(scene,camera);
 }
 applyLang();animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer?.setSize(innerWidth,innerHeight)});
 
 const tileColors=['#0d5c63','#d8c58f','#173f5f','#8a3324'];const sequence=[1,3,0,2];let answer=[];
 function openPuzzle(){answer=[];const box=$('tiles');box.innerHTML='';$('puzzle').classList.remove('hidden');
