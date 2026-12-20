@@ -77,7 +77,7 @@ const water=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshPhysic
 // Props: crates, jars, manuscript page, key
 box(6,.6,5,1.2,1.2,1.2,wood,.4);box(6.8,.5,3.7,1,1,1,wood,-.3);
 for(const [x,z] of [[-7,-5],[7,-5],[-7,7]]){const jar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.1,16),new THREE.MeshStandardMaterial({color:0x7a4a2e,roughness:.8}));jar.position.set(x,.55,z);jar.castShadow=true;scene.add(jar)}
-const page=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),new THREE.MeshStandardMaterial({color:0xe8d9ae,side:THREE.DoubleSide,emissive:0x8a5a12,emissiveIntensity:.85}));page.position.set(5,1.25,-7.6);page.rotation.set(-.4,.3,.1);scene.add(page);
+const page=new THREE.Mesh(new THREE.PlaneGeometry(.55,.75),new THREE.MeshStandardMaterial({color:0xe8d9ae,side:THREE.DoubleSide,emissive:0x8a5a12,emissiveIntensity:1.5}));page.position.set(5,1.25,-7.6);page.rotation.set(-.4,.3,.1);scene.add(page);
 const key=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,10,24),new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.25}));const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.45,10),ring.material);stem.rotation.z=Math.PI/2;stem.position.x=.32;key.add(ring,stem);key.position.set(-4,1.25,2);scene.add(key);
 // Mountains, moon, stars
 for(let i=0;i<14;i++){const a=i/14*Math.PI*2,d=62+Math.random()*20,h=12+Math.random()*18;const mx=Math.cos(a)*d,mz=Math.sin(a)*d;if(mz>26&&Math.abs(mx)<34)continue;const m=new THREE.Mesh(new THREE.ConeGeometry(15,h,5),new THREE.MeshStandardMaterial({color:0x111827,roughness:1,flatShading:true}));m.position.set(mx,h/2-1,mz);scene.add(m)}
@@ -682,7 +682,7 @@ box(-10.9,6,36.8,1.5,12,1.5,darkMud);box(-10.9,10.6,36.8,2,.35,2,wood);
 const minDome=new THREE.Mesh(new THREE.ConeGeometry(1.15,1.7,4),new THREE.MeshStandardMaterial({color:0x1f5c4d,roughness:.45,flatShading:true}));
 minDome.position.set(-10.9,13.1,36.8);minDome.rotation.y=Math.PI/4;scene.add(minDome);
 const crescent=new THREE.Mesh(new THREE.TorusGeometry(.32,.06,8,20,Math.PI*1.45),
- new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3,emissive:0x8a5a12,emissiveIntensity:.85}));
+ new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3,emissive:0x8a5a12,emissiveIntensity:1.5}));
 crescent.position.set(-10.9,14.25,36.8);crescent.rotation.z=Math.PI*.78;scene.add(crescent);
 const mosqueDoor=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.7),new THREE.MeshStandardMaterial({color:0x2a1c10,roughness:.9}));
 mosqueDoor.position.set(-10.72,1.35,40.5);mosqueDoor.rotation.y=Math.PI/2;scene.add(mosqueDoor);
@@ -730,8 +730,19 @@ for(let i=0;i<7;i++){const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.07),
  new THREE.MeshStandardMaterial({color:[0xc23b4e,0x2e7d6b,0x3a5a9c][i%3],metalness:.4,roughness:.15,emissive:0x221111}));
  gem.position.set((Math.random()-.5)*.9,.68,(Math.random()-.5)*.45);chest.add(gem)}
 const chestLight=new THREE.PointLight(0xffc95e,0,7,1.7);chestLight.position.set(3.6,1.4,-35.6);scene.add(chestLight);
+// Glowing scroll that rises from the chest at the ending — teaser for the next mission
+const artifact=new THREE.Group();artifact.position.set(3.6,.72,-35.6);artifact.visible=false;scene.add(artifact);
+const scrollMat=new THREE.MeshStandardMaterial({color:0xf3dfae,emissive:0xcc8a2a,emissiveIntensity:1.5,roughness:.6,transparent:true,opacity:0});
+const scroll=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.78,18),scrollMat);scroll.rotation.z=Math.PI/2;artifact.add(scroll);
+const scrollSheet=new THREE.Mesh(new THREE.PlaneGeometry(.62,.5),new THREE.MeshStandardMaterial({color:0xf7e8c0,emissive:0xbb7a22,emissiveIntensity:.55,side:THREE.DoubleSide,transparent:true,opacity:0}));
+scrollSheet.position.set(0,-.3,.02);artifact.add(scrollSheet);
+for(const dx of[-.42,.42]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),goldMat);cap.position.x=dx;artifact.add(cap)}
+const ribbon=new THREE.Mesh(new THREE.TorusGeometry(.115,.028,8,20),new THREE.MeshStandardMaterial({color:0x9e2432,emissive:0x550f18,roughness:.5}));
+ribbon.rotation.y=Math.PI/2;artifact.add(ribbon);
+const artifactGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd98a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+artifactGlow.scale.set(2.1,2.1,1);artifact.add(artifactGlow);
 colliders.push({x:3.6,z:-35.6,hx:.75,hz:.55});
-let treasureOpened=false;
+let treasureOpened=false,endingT=-1,teaserEl=null;
 // ---- The jinn guarding the treasure: smoky apparitions, never fully clear ----
 const jinn=new THREE.Group();scene.add(jinn);
 const jinnMats=[];
@@ -1002,7 +1013,7 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'إيقاف مؤقت':'Pause','▶ متابعة':'▶ Reprendre','الجودة: تبديل':'Qualité : changer','حفظ وخروج للقائمة':'Sauvegarder et quitter','الصوت: كتم/تشغيل':'Son : muet/activer',
 'لغز المرايا':'Énigme des miroirs','مرآة ':'Miroir ','الضوء وصل… تحلات غرفة البرج':'La lumière est arrivée… la chambre de la tour s’ouvre',
 'لغز الساعة':'Énigme de l’horloge','+ ساعة':'+ heure','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Valider','ماشي هاد الوقت…':'Ce n’est pas la bonne heure…',
-'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer',
+'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer','القائمة الرئيسية':'Menu principal','🏆 لقيتي الكنز!':'🏆 Tu as trouvé le trésor !','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Bonne réponse… le coffre s’ouvre et le djinn fuit avec la première lumière de l’aube','المهمة الجاية باقي كاينة… تسنى التحديث':'La prochaine mission arrive… attends la mise à jour',
 'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','خليني نعس… القصبة ما كترحمش':'Laisse-moi dormir… la kasbah ne pardonne pas','الجن: «شحال من صفحة في خريطة الكنز؟»':'Le djinn : « Combien de pages dans la carte du trésor ? »','خمسة':'Cinq','سبعة':'Sept','عشرة':'Dix','الجن: «فين مخبي صندوق الكنز؟»':'Le djinn : « Où est caché le coffre ? »','في البئر':'Dans le puits','في السرداب تحت القصبة':'Dans la cave sous la kasbah','في السوق':'Au marché','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'Le djinn : « Que dois-tu faire avant l’aube ? »','تنعس في الزقاق':'Dormir dans la ruelle','تقرا الصفحات وتجاوب الجن':'Lire les pages et répondre au djinn','تطفي المصباح وتهرب':'Éteindre la lampe et fuir','👁️ الجن حارس الكنز':'👁️ Le djinn gardien du trésor','المصباح شعل':'Lampe allumée','المصباح طفا':'Lampe éteinte','تخطي ⏭':'Passer ⏭'},
 en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، الثانية مرتين، الثالثة بلا تدوير. الهمس كيزيد ملي تقرب.':'Turn each mirror so the light passes: first once, second twice, third not at all.',
 'الساعة واقفة. الصفحة قالت: توقفت في 03:15. الوقت الآن ':'The clock is stopped. The page said: 03:15. Current time ',
@@ -1035,7 +1046,7 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'إيقاف مؤقت':'Paused','▶ متابعة':'▶ Resume','الجودة: تبديل':'Quality: switch','حفظ وخروج للقائمة':'Save and exit to menu','الصوت: كتم/تشغيل':'Sound: mute/unmute',
 'لغز المرايا':'Mirror puzzle','مرآة ':'Mirror ','الضوء وصل… تحلات غرفة البرج':'The light arrived… the tower room opens',
 'لغز الساعة':'Clock puzzle','+ ساعة':'+ hour','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Confirm','ماشي هاد الوقت…':'Not that time…',
-'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again',
+'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again','القائمة الرئيسية':'Main menu','🏆 لقيتي الكنز!':'🏆 You found the treasure!','جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر':'Correct… the treasure chest opens and the jinn flees with the first dawn light','المهمة الجاية باقي كاينة… تسنى التحديث':'The next mission is still coming… wait for the update',
 'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','خليني نعس… القصبة ما كترحمش':'Let me sleep… the kasbah shows no mercy','الجن: «شحال من صفحة في خريطة الكنز؟»':'The jinn: “How many pages in the treasure map?”','خمسة':'Five','سبعة':'Seven','عشرة':'Ten','الجن: «فين مخبي صندوق الكنز؟»':'The jinn: “Where is the treasure chest hidden?”','في البئر':'In the well','في السرداب تحت القصبة':'In the cellar under the kasbah','في السوق':'In the market','الجن: «شنو خاصك دير قبل الفجر باش تدي الكنز؟»':'The jinn: “What must you do before dawn?”','تنعس في الزقاق':'Sleep in the alley','تقرا الصفحات وتجاوب الجن':'Read the pages and answer the jinn','تطفي المصباح وتهرب':'Turn off the flashlight and run','👁️ الجن حارس الكنز':'👁️ The jinn guarding the treasure','المصباح شعل':'Flashlight on','المصباح طفا':'Flashlight off','تخطي ⏭':'Skip ⏭'}};
 function tr(s){if(lang==='ar')return s;const d=I18N[lang]||{};if(d[s])return d[s];
  for(const k of Object.keys(d))if(s.startsWith(k))return d[k]+s.slice(k.length);return s}
@@ -1064,7 +1075,7 @@ const objectives=[
 'الفصل الأخير · الكنز: افتح صندوق الكنز في السرداب… الجن كيستناك',
 'طلع الفجر. خرجت من قصبة الأطلس. شكرا للعب — Youssef Oumalk'];
 let pagesGot=0,cellarPages=0,paused=false;
-function saveGame(){localStorage.setItem('atlas-kasbah-save',JSON.stringify({stage,battery,pagesGot,cellarPages,x:camera.position.x,z:camera.position.z,yaw}))}
+function saveGame(){localStorage.setItem('atlas-kasbah-save',JSON.stringify({stage,battery,pagesGot,cellarPages,treasureOpened,x:camera.position.x,z:camera.position.z,yaw}))}
 function applyStage(){
  page.visible=stage<1;key.visible=stage<2;
  if(stage>=3){gate.rotation.y=-1.15;gate.position.x=-2.1;gateCollider.off=true}
@@ -1128,7 +1139,7 @@ $('introSkip').onclick=endIntro;
 function begin(withIntro=false){started=true;startRadio();$('menu').classList.add('hidden');$('hud').style.display='block';objective();try{night.play();heartbeat.play();tvStatic.play()}catch{}
  if(withIntro)showIntro();else startFx()}
 $('start').onclick=()=>{stage=0;battery=100;pagesGot=0;cellarPages=0;camera.position.set(0,1.7,8.5);yaw=0;localStorage.removeItem('atlas-kasbah-save');begin(true)};
-$('continue').onclick=()=>{try{const save=JSON.parse(localStorage.getItem('atlas-kasbah-save')||'{}');stage=save.stage||0;battery=save.battery||100;pagesGot=save.pagesGot||0;cellarPages=save.cellarPages||0;camera.position.set(save.x||0,1.7,(save.z>10.5&&stage<3)?8.5:(save.z??8.5));yaw=save.yaw||0}catch{}begin(stage===0&&localStorage.getItem('atlas-kasbah-intro-heard-141')!=='1')};
+$('continue').onclick=()=>{try{const save=JSON.parse(localStorage.getItem('atlas-kasbah-save')||'{}');stage=save.stage||0;battery=save.battery||100;pagesGot=save.pagesGot||0;cellarPages=save.cellarPages||0;treasureOpened=!!save.treasureOpened||stage>=11;if(treasureOpened)dawnVisuals(1);camera.position.set(save.x||0,1.7,(save.z>10.5&&stage<3)?8.5:(save.z??8.5));yaw=save.yaw||0}catch{}begin(stage===0&&localStorage.getItem('atlas-kasbah-intro-heard-141')!=='1')};
 // Custom multi-touch controls: left joystick (pointerId-tracked) + right-half drag look.
 let joyId=null,lookId=null,lx=0,ly=0;
 const joyEl=$('joy'),knob=$('joyKnob');
@@ -1172,9 +1183,7 @@ function askJinn(){const item=jinnQuiz[quizStep];
  showOverlay('👁️ الجن حارس الكنز',item.q+'  ('+(quizStep+1)+'/3)',
   item.a.map((label,i)=>[label,btn=>{
    if(i===item.ok){successSnd.play();quizStep++;
-    if(quizStep>=jinnQuiz.length){hideOverlay();treasureOpened=true;dawnSnd.play();
-     jinnActive=0;jinnFinal=false;jinn.visible=false;whisper.volume(.8);
-     message('جاوبتي صحيح… تحل صندوق الكنز والجن هرب مع أول ضوء');objective();saveGame()}
+    if(quizStep>=jinnQuiz.length){startEnding()}
     else askJinn()}
    else{failSnd.play();whisper.volume(1);whisper.play();
     btn.style.background='#7a1f1f';btn.textContent='✖ '+tr(label);
@@ -1202,7 +1211,7 @@ function interact(){
    if(hit>=0){extraPages[2+hit].visible=false;cellarPages++;pagesGot=3+cellarPages;whisperPlay();message('صفحة من السرداب '+cellarPages+'/3');if(cellarPages>=3)stage=9;}
    else message('قلب بين البراميل والزوايا المظلمة');}
  else if(stage===9&&near(0,-36,3)){stage=10;pagesGot=7;whisperPlay();setTimeout(()=>whisperPlay(),900);message('المخطوط كامل… الباب الأخير كيستناك');}
- else if(stage===10&&near(0,-36.5,3.6)){if(!treasureOpened){summonJinn(1.8,-35.8,true);message('الجن واقف قدام الصندوق… حل الصندوق أولا');return}stage=11;pagesGot=7;knock.play();creak.play();showEnding();}
+ else if(stage===10){message('الصندوق حدا المذبح… قرب ليه واضغط تفاعل')}
  else message('ما كاين والو هنا دابا');
  objective();saveGame();
 }
@@ -1292,13 +1301,27 @@ function animate(){requestAnimationFrame(animate);
    const fd=Math.hypot(camera.position.x-2.62,camera.position.z-20.1);
    if(fd<8){snoreSnd.rate(.95+Math.random()*.12);snoreSnd.volume(Math.max(.06,.65-fd*.08));snoreSnd.play()}}}
  hemiLight.intensity+=(((torchOn?.42:.16))-hemiLight.intensity)*Math.min(1,dt*4);
- renderer.toneMappingExposure+=(((torchOn?.98:.74))-renderer.toneMappingExposure)*Math.min(1,dt*4);
+ renderer.toneMappingExposure+=(((endingT>=0?1.3:torchOn?.98:.74))-renderer.toneMappingExposure)*Math.min(1,dt*4);
  if(started&&!torchOn){darkWhisperTimer-=dt;heartbeat.volume(Math.max(heartbeat.volume(),.22));
   if(darkWhisperTimer<=0){darkWhisperTimer=9+Math.random()*6;whisper.volume(1);whisperPlay()}}
  else whisper.volume(.8);
  clueNotes.forEach(c=>{if(!c.got)c.mesh.rotation.y+=dt*.8});
+ if(endingT>=0&&endingT<1){endingT=Math.min(1,endingT+dt/5.2);const k=endingT;
+  dawnVisuals(k);
+  jinn.visible=k<.92;jinn.position.y=k*2.6;jinn.position.z=-35.8-k*2.2;
+  const fo=Math.max(0,1-k*1.15);jinnMats.forEach(m=>m.opacity=.94*fo);eyeMat.opacity=fo;
+  jinnSmoke.forEach(sp=>sp.material.opacity=.4*fo);
+  jinnHeadGroup.rotation.z=Math.sin(t*3)*.2;jinn.lookAt(camera.position.x,0,camera.position.z);
+  artifact.visible=true;artifact.position.y=.72+Math.min(1,k*1.25)*1.2+Math.sin(t*2)*.05;
+  artifact.rotation.y+=dt*1.6;const ao2=Math.min(1,k*2.2);
+  scrollMat.opacity=ao2;scrollSheet.material.opacity=ao2*.95;artifactGlow.material.opacity=.95*ao2;artifact.scale.setScalar(1.3+.9*ao2);
+  artifactGlow.scale.setScalar(1.6+Math.sin(t*3.4)*.35);
+  if(teaserEl)teaserEl.style.opacity=k>.42?Math.min(1,(k-.42)*3):0;
+  const dx=3.6-camera.position.x,dz=-35.6-camera.position.z;
+  let dy=Math.atan2(-dx,-dz)-yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+  yaw+=dy*Math.min(1,dt*2.2);pitch+=(-.14-pitch)*Math.min(1,dt*2.2);}
  chestLid.rotation.x+=(((treasureOpened?-1.85:0))-chestLid.rotation.x)*Math.min(1,dt*3);
- chestLight.intensity+=(((treasureOpened?16:0))-chestLight.intensity)*Math.min(1,dt*3);
+ if(endingT<0)chestLight.intensity+=(((treasureOpened?16:0))-chestLight.intensity)*Math.min(1,dt*3);
  if(started&&!paused){jinnTimer-=dt;
   if(jinnTimer<=0&&jinnActive<=0){jinnTimer=22+Math.random()*16;
    const spot=jinnSpots[Math.floor(Math.random()*jinnSpots.length)];
@@ -1372,9 +1395,32 @@ function openClock(){let h=0,m=0;
    ['تأكيد',()=>{if(h===3&&m===15){stage=8;successSnd.play();hideOverlay();knock.play();setTimeout(()=>whisperPlay(),700);message('دقات الساعة فتحات باب السرداب');objective();saveGame();}
      else{failSnd.play();message('ماشي هاد الوقت…');draw();}}]]);
  draw();}
-function showEnding(){dawnSnd.play();heartbeat.volume(0);scene.fog.density=.012;scene.background=new THREE.Color(0x2a3550);moonLight.intensity=2.2;
- showOverlay('🌅 الفجر','قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.',
- [['العب من جديد',()=>{localStorage.removeItem('atlas-kasbah-save');location.reload()}],['إغلاق',hideOverlay]]);
+const dawnFrom={bg:null,fog:.045};
+function dawnVisuals(k){ // k: 0 night -> 1 dawn
+ if(!dawnFrom.bg)dawnFrom.bg=(scene.background&&scene.background.isColor)?scene.background.clone():new THREE.Color(0x0a1020);
+ scene.background=dawnFrom.bg.clone().lerp(new THREE.Color(0x8a5a3a),k);
+ scene.fog.density=.045+(.012-.045)*k;moonLight.intensity=1.1+1.6*k;
+ moonLight.color.setHex(0xbdd0ff).lerp(new THREE.Color(0xffb36b),k);
+ hemiLight.intensity=.42+.85*k;chestLight.intensity=26*k;}
+function startEnding(){if(endingT>=0)return;endingT=0;hideOverlay();paused=true;
+ yaw=Math.atan2(-(3.6-camera.position.x),-(-35.6-camera.position.z));pitch=-.16;
+ if(!teaserEl){teaserEl=document.createElement('div');
+  teaserEl.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);z-index:9;background:#000b;color:#ffdf9e;border:1px solid #c9a24d88;padding:12px 26px;border-radius:999px;font-size:clamp(18px,3.4vw,27px);font-weight:bold;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s;text-shadow:0 2px 12px #000';
+  document.body.appendChild(teaserEl)}
+ teaserEl.textContent='✨ '+tr('المهمة الجاية باقي كاينة… تسنى التحديث');teaserEl.style.opacity=0;
+ treasureOpened=true;stage=11;pagesGot=7;jinnFinal=false;jinnActive=999;jinn.visible=true;
+ dawnSnd.play();heartbeat.volume(0);whisper.volume(.25);
+ message('جاوبتي صحيح… تحل صندوق الكنز والجن كيهرب مع أول ضوء الفجر',5200);
+ objective();saveGame();
+ setTimeout(showEnding,5600);}
+function showEnding(){dawnVisuals(1);jinn.visible=false;jinnActive=0;heartbeat.volume(0);
+ showOverlay('🏆 لقيتي الكنز!','قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.',
+ [['العب من جديد',()=>{localStorage.removeItem('atlas-kasbah-save');location.reload()}],
+  ['القائمة الرئيسية',()=>{saveGame();location.reload()}]]);
+ const ot=$('ovText');ot.style.whiteSpace='pre-line';
+ ot.textContent+='\n\n✨ '+tr('المهمة الجاية باقي كاينة… تسنى التحديث');
+ if(teaserEl)teaserEl.style.opacity=0;
+ artifact.visible=true;artifact.position.y=1.92;artifact.scale.setScalar(2.2);scrollMat.opacity=1;scrollSheet.material.opacity=.95;artifactGlow.material.opacity=.7;
  objective();saveGame();}
 
 window.__kasbahReady=true;document.getElementById('boot')?.remove();if(window.__kasbahQueue)document.getElementById(window.__kasbahQueue)?.click();
