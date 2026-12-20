@@ -71,10 +71,12 @@ const crackTex=texture((g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(18,10,
 for(const [x,y,z,ry] of [[-8.45,2.6,-4,Math.PI/2],[8.45,2.4,4,-Math.PI/2],[-4,2.8,-10.45,0],[8.45,2.6,-23,-Math.PI/2],[-8.45,2.5,-34,Math.PI/2]]){
  const crack=new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.2),new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false}));
  crack.position.set(x,y,z);crack.rotation.y=ry;scene.add(crack);}
-scene.add(new THREE.HemisphereLight(0x7286b8,0x1a120c,.55));
+const hemiLight=new THREE.HemisphereLight(0x7286b8,0x1a120c,.55);scene.add(hemiLight);
 const moonLight=new THREE.DirectionalLight(0xbdd0ff,1.1);moonLight.position.copy(moon.position);moonLight.castShadow=true;moonLight.shadow.mapSize.set(2048,2048);scene.add(moonLight);
 const lamp=new THREE.PointLight(0xffb45e,18,13,1.8);lamp.position.set(0,2.6,-6);lamp.castShadow=true;scene.add(lamp);
-const torch=new THREE.SpotLight(0xffe2b0,55,24,.48,.55,1.4);torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);scene.add(torch,torch.target);
+const torch=new THREE.SpotLight(0xffe2b0,38,24,.52,.85,1.4);torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);scene.add(torch,torch.target);
+const torchHot=new THREE.SpotLight(0xfff3d0,70,26,.2,.45,1.3);scene.add(torchHot,torchHot.target);
+let torchOn=true;
 
 
 // ---- Interior: guest room, mirror hall, tower room, cellar, final gate ----
@@ -263,8 +265,46 @@ function shower(x,z,ry,tint){const zm=zelligeMatFor(1.8,2.4);zm.color.set(tint);
  villageDoors.push({mesh:sd,collider:c,x:x+dx*1.15,z:z+dz*1.15+.55,open:false,ry,shower:true})}
 function furnishHouse(x,z,sx,sz,face,theme){
  const cols=[0x7a2430,0x1f5c4d,0x8a5a1e,0x3a4a7a],fab=new THREE.MeshStandardMaterial({map:weaveTex('#'+cols[theme].toString(16).padStart(6,'0'),'#e8d9ae'),roughness:1});
- const rugM=rug.material.clone();rugM.color.set([0xffffff,0xbfe0d8,0xffe0b8,0xc8d4ff][theme]);
- furnishHouse(x,z,sx,sz,face,theme)}
+ const rugM=new THREE.MeshStandardMaterial({map:rugTex,roughness:1});rugM.color.set([0xffffff,0xbfe0d8,0xffe0b8,0xc8d4ff][theme]);
+ const rugH=new THREE.Mesh(new THREE.PlaneGeometry(sx-2.2,sz-1.8),rugM);
+ rugH.rotation.x=-Math.PI/2;rugH.position.set(x,.03,z);rugH.receiveShadow=true;scene.add(rugH);
+ const bx=x-face*(sx/2-.85); // salon along back wall
+ box(bx,.45,z,.95,.9,sz-1.6,fab);box(bx-face*.42,1.05,z,.3,1.5,sz-1.6,fab);
+ for(let i=-1;i<=1;i++){const c=box(bx+face*.05,.95,z+i*(sz/3.4),.8,.26,sz/3.8,i?fabric2:fab);c.rotation.z=face*.07}
+ cyl(x,.42,z,.72,.82,.09,brass,22);cyl(x,.2,z,.09,.22,.4,iron,12);
+ const teapot=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),brass);teapot.position.set(x,.62,z);teapot.scale.y=.85;scene.add(teapot);
+ const curtain=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.2),fab);
+ curtain.position.set(x-face*(sx/2-.35),2,z-sz/2+.1);scene.add(curtain);
+ box(x-face*(sx/2-.45),1.1,z+sz/2-.45,.7,2.2,.9,wood); // wardrobe
+ if(theme===0){box(x+face*1.6,.8,z-sz/2+.8,1.5,1.6,1.1,darkMud); // baker oven
+  const fire=new THREE.Mesh(new THREE.PlaneGeometry(.8,.6),new THREE.MeshBasicMaterial({color:0xff8a3e}));
+  fire.position.set(x+face*1.6,.75,z-sz/2+1.36);scene.add(fire);
+  const fl=new THREE.PointLight(0xff8a3e,5,6,1.8);fl.position.set(x+face*1.6,1,z-sz/2+1.8);scene.add(fl);
+  for(let i=0;i<3;i++){const sk=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshStandardMaterial({color:0xcbb28a,roughness:1}));
+   sk.position.set(x-face*1.9,.36,z-sz/2+.7+i*.85);sk.scale.y=.85;scene.add(sk);
+   const loaf=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.28,4,10),new THREE.MeshStandardMaterial({color:0xc98d4e,roughness:.9}));
+   loaf.rotation.z=Math.PI/2;loaf.position.set(x+face*1.6,1.72,z-sz/2+.55+i*.32);scene.add(loaf)}}
+ if(theme===1){for(const dz of[-.8,.8])box(x+face*1.7,1,z+dz,.12,2,.12,wood); // weaver loom
+  box(x+face*1.7,1.95,z,.12,.12,1.8,wood);box(x+face*1.7,.25,z,.12,.12,1.8,wood);
+  for(let i=0;i<7;i++){const th=new THREE.Mesh(new THREE.PlaneGeometry(.16,1.55),
+   new THREE.MeshStandardMaterial({color:[0xc23b4e,0xe8a33d,0x2e7d6b,0x3a5a9c,0xe8d9ae,0x7a2430,0x1f5c4d][i],side:THREE.DoubleSide,roughness:1}));
+   th.position.set(x+face*1.7,1.1,z-.72+i*.24);th.rotation.y=Math.PI/2;scene.add(th)}}
+ if(theme===2){box(x+face*1.5,.45,z-sz/2+1,1.5,.5,2.1,wood);box(x+face*1.5,.78,z-sz/2+1,1.45,.22,2,fab); // bed
+  const pil=box(x+face*1.5,.95,z-sz/2+.35,1.1,.2,.55,new THREE.MeshStandardMaterial({color:0xe8e0cc,roughness:1}))}
+ if(theme===3){for(let i=0;i<3;i++){const sk=new THREE.Mesh(new THREE.SphereGeometry(.45,12,10),
+   new THREE.MeshStandardMaterial({color:0x9a7d55,roughness:1}));sk.position.set(x-face*1.8,.4,z-sz/2+.8+i*.95);sk.scale.y=.85;scene.add(sk)}}
+ if(theme===0)makeTV(x-face*(sx/2-.7),1.15,z+sz/2-1.1,face>0?Math.PI/2:-Math.PI/2,.95,.75,'crt');
+ if(theme===1)makeTV(x-face*(sx/2-.55),1.35,z-sz/2+1.2,face>0?Math.PI/2:-Math.PI/2,1.3,.8,'off');
+ if(theme===2)makeTV(x-face*(sx/2-.55),1.4,z+sz/2-1.3,face>0?Math.PI/2:-Math.PI/2,1.55,.92,'on');
+ shower(x-face*(sx/2-1.05),z+sz/2-.25,face>0?-Math.PI/2:Math.PI/2,[0xbfe8d8,0xbcd8ff,0xffe0c0,0xd8c8ff][theme]);
+}
+function villageHouse(x,z,sx,sz,face,theme){
+ const fx=x+face*sx/2,seg=(sz-1.5)/2;
+ box(x-face*sx/2,3,z,.6,6,sz);box(x,3,z-sz/2,sx,6,.6);box(x,3,z+sz/2,sx,6,.6);
+ box(fx,3,z-(.75+seg/2),.6,6,seg);box(fx,3,z+(.75+seg/2),.6,6,seg);
+ box(fx,4.6,z,.6,2.8,1.5);box(x,6.1,z,sx+.4,.3,sz+.4,wood);
+ houseDoor(fx,z,0);lantern(x,3.1,z);furnishHouse(x,z,sx,sz,face,theme);
+}
 villageHouse(-7,15.5,8,7,1,0);villageHouse(-7.5,23.5,7,6,1,1);villageHouse(7,15.5,8,7,-1,2);
 box(0,3,28.4,17,6,1);box(0,6.15,28.4,17.7,.35,1.7,wood); // alley dead-end wall
 // Enterable neighbour house (east, door gap in west wall z 23..25)
@@ -288,6 +328,60 @@ drawing.position.set(10.65,2.2,24);drawing.rotation.y=-Math.PI/2;scene.add(drawi
 makeTV(5.2,1.1,26.3,-Math.PI/2,1.25,.9,'broken');lantern(-2.8,2.9,16);lantern(2.8,2.9,21.5);lantern(0,3.1,27.6);
 let alleyWhispered=false;
 let tvTimer=0,tvWhispered=false;
+
+// ---- Youssef's friend: low-poly character asleep in the alley (red hoodie, face from his photo) ----
+const friend=new THREE.Group();friend.position.set(2.0,0,20.1);scene.add(friend);
+const hoodieMat=new THREE.MeshStandardMaterial({color:0xc81e2b,roughness:.92});
+const skinMat=new THREE.MeshStandardMaterial({color:0xc89878,roughness:.75});
+const pantsMat=new THREE.MeshStandardMaterial({color:0x23262e,roughness:.95});
+function fmesh(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;friend.add(m);return m}
+// cardboard mat + pillow
+fmesh(new THREE.BoxGeometry(1.05,.04,2.45),new THREE.MeshStandardMaterial({color:0x9a7a52,roughness:1}),0,.03,0);
+fmesh(new THREE.BoxGeometry(.55,.13,.4),new THREE.MeshStandardMaterial({map:weaveTex('#274156','#d8c58f'),roughness:1}),0,.1,-1.02);
+// torso (red hoodie) + breathing chest
+const friendChest=fmesh(new THREE.CapsuleGeometry(.27,.55,6,14),hoodieMat,0,.3,-.32,Math.PI/2);
+fmesh(new THREE.SphereGeometry(.28,16,12),hoodieMat,0,.3,-.62).scale.set(1.15,.82,1);
+const hoodieTex=texture((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(255,235,240,.92)';g.font='bold 44px sans-serif';g.textAlign='center';
+ g.fillText('EL PATRON',w/2,58);g.font='bold 34px sans-serif';g.fillText('MAKE VIDEOS',w/2,104)},256,128,1,1);
+const hoodiePrint=new THREE.Mesh(new THREE.PlaneGeometry(.42,.21),new THREE.MeshStandardMaterial({map:hoodieTex,transparent:true,roughness:.9}));
+hoodiePrint.rotation.x=-Math.PI/2+.25;hoodiePrint.position.set(0,.56,-.38);friend.add(hoodiePrint);
+// arms: one across belly, one by his side
+fmesh(new THREE.CapsuleGeometry(.09,.42,5,10),hoodieMat,.3,.34,-.28,Math.PI/2,0,.5);
+fmesh(new THREE.CapsuleGeometry(.09,.45,5,10),hoodieMat,-.36,.2,-.15,Math.PI/2,0,-.15);
+fmesh(new THREE.SphereGeometry(.085,10,8),skinMat,.12,.42,.02);
+fmesh(new THREE.SphereGeometry(.085,10,8),skinMat,-.4,.16,.18);
+// legs (dark pants, slightly bent) + shoes
+fmesh(new THREE.CapsuleGeometry(.12,.5,5,10),pantsMat,.15,.2,.42,Math.PI/2,0,.06);
+fmesh(new THREE.CapsuleGeometry(.12,.5,5,10),pantsMat,-.16,.2,.4,Math.PI/2,0,-.1);
+fmesh(new THREE.CapsuleGeometry(.1,.42,5,10),pantsMat,.2,.17,.92,Math.PI/2,0,.14);
+fmesh(new THREE.CapsuleGeometry(.1,.42,5,10),pantsMat,-.24,.17,.88,Math.PI/2,0,-.2);
+fmesh(new THREE.BoxGeometry(.15,.11,.32),new THREE.MeshStandardMaterial({color:0x1a1a1e,roughness:.6}),.26,.09,1.28);
+fmesh(new THREE.BoxGeometry(.15,.11,.32),new THREE.MeshStandardMaterial({color:0x1a1a1e,roughness:.6}),-.32,.09,1.22,0,.25);
+// blanket over waist/legs
+const friendBlanket=fmesh(new THREE.SphereGeometry(.62,18,12),new THREE.MeshStandardMaterial({map:weaveTex('#5d2330','#c9a24d'),roughness:1}),0,.16,.48);
+friendBlanket.scale.set(.88,.42,1.25);
+// head group (lifts when woken): skull, face from photo, hair, hood behind
+const friendHead=new THREE.Group();friendHead.position.set(0,.3,-.78);friend.add(friendHead);
+const skull=new THREE.Mesh(new THREE.SphereGeometry(.215,20,16),skinMat);skull.position.set(0,.02,-.17);skull.castShadow=true;friendHead.add(skull);
+const friendFaceTex=texLoader.load('friend-face.jpg');friendFaceTex.colorSpace=THREE.SRGBColorSpace;
+const friendFace=new THREE.Mesh(new THREE.PlaneGeometry(.31,.4),new THREE.MeshStandardMaterial({map:friendFaceTex,roughness:.65}));
+friendFace.position.set(0,.06,-.36);friendFace.rotation.set(-.32,Math.PI,0);friendHead.add(friendFace);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.225,18,12,0,Math.PI*2,0,Math.PI*.55),
+ new THREE.MeshStandardMaterial({color:0x14100e,roughness:.95,side:THREE.DoubleSide}));
+hair.position.set(0,.05,-.15);hair.rotation.x=-.5;friendHead.add(hair);
+const hood=new THREE.Mesh(new THREE.TorusGeometry(.24,.1,10,20),hoodieMat);
+hood.position.set(0,-.02,-.05);hood.rotation.x=Math.PI/2.4;friendHead.add(hood);
+// bag beside him
+const bag=fmesh(new THREE.SphereGeometry(.3,14,12),new THREE.MeshStandardMaterial({color:0x3a3f4a,roughness:1}),.62,.24,-.72);
+bag.scale.set(1,.85,1.25);
+fmesh(new THREE.TorusGeometry(.2,.035,8,18),pantsMat,.62,.5,-.72,0,0,.4);
+// floating Zzz
+const zzzTex=texture((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(220,232,255,.95)';g.font='bold 64px sans-serif';
+ g.fillText('Z',30,150);g.font='bold 46px sans-serif';g.fillText('z',95,105);g.font='bold 34px sans-serif';g.fillText('z',140,68)},192,192,1,1);
+const friendZzz=new THREE.Sprite(new THREE.SpriteMaterial({map:zzzTex,transparent:true,opacity:.85,depthWrite:false}));
+friendZzz.scale.set(.55,.55,1);friendZzz.position.set(.25,.85,-1.05);friend.add(friendZzz);
+colliders.push({x:2.0,z:20.1,hx:.6,hz:1.25});
+let friendAwake=0,snoreTimer=3,darkWhisperTimer=6;
 // Courtyard bench + pots
 box(7.8,.45,8,1, .18,3,wood);box(7.8,.22,6.8,.9,.45,.25,wood);box(7.8,.22,9.2,.9,.45,.25,wood);
 pot(-7.8,9.5,1.2);pot(7.9,-9.8,1.1);pot(-7.9,-9.6,.9);
@@ -353,6 +447,34 @@ for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gl
 const beamCone=new THREE.Mesh(new THREE.ConeGeometry(1.5,7,24,1,true),
  new THREE.MeshBasicMaterial({color:0xfff2cf,transparent:true,opacity:.055,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
 scene.add(beamCone);
+const beamCore=new THREE.Mesh(new THREE.ConeGeometry(.62,7,20,1,true),new THREE.MeshBasicMaterial({color:0xfff6da,transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));scene.add(beamCore);
+// ---- First-person flashlight held in hand (viewmodel attached to camera) ----
+scene.add(camera);
+const viewModel=new THREE.Group();viewModel.position.set(.34,-.36,-.68);viewModel.rotation.set(.06,-.1,.04);camera.add(viewModel);
+const gunMetal=new THREE.MeshStandardMaterial({color:0x2e3238,metalness:.85,roughness:.35});
+const gunDark=new THREE.MeshStandardMaterial({color:0x17191d,metalness:.7,roughness:.5});
+const handSkin=new THREE.MeshStandardMaterial({color:0xb98a68,roughness:.72});
+function vm(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);viewModel.add(m);return m}
+// flashlight body along -z: tail, grip with rings, head, reflector, lens
+vm(new THREE.CylinderGeometry(.032,.036,.3,20),gunMetal,0,0,.02,Math.PI/2);
+vm(new THREE.CylinderGeometry(.04,.04,.05,20),gunDark,0,0,.18,Math.PI/2);
+for(let i=0;i<4;i++)vm(new THREE.TorusGeometry(.037,.006,8,22),gunDark,0,0,.1-i*.055);
+vm(new THREE.CylinderGeometry(.055,.04,.11,24),gunMetal,0,0,-.17,Math.PI/2);
+vm(new THREE.TorusGeometry(.056,.009,10,26),gunDark,0,0,-.225);
+const torchLens=vm(new THREE.CircleGeometry(.048,24),new THREE.MeshBasicMaterial({color:0xfff6da}),0,0,-.228,0,Math.PI);
+const torchGlowSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe9bb,transparent:true,opacity:.75,depthWrite:false}));
+torchGlowSprite.scale.set(.34,.34,1);torchGlowSprite.position.set(0,0,-.26);viewModel.add(torchGlowSprite);
+vm(new THREE.BoxGeometry(.025,.014,.06),new THREE.MeshStandardMaterial({color:0xc81e2b,roughness:.5}),0,.042,.1); // switch
+// hand gripping: palm, four curled fingers over the body, thumb, wrist + sleeve out of frame
+const palm=vm(new THREE.SphereGeometry(.075,16,12),handSkin,.045,-.045,.1);palm.scale.set(.85,.75,1.5);
+for(let i=0;i<4;i++){const f=vm(new THREE.CapsuleGeometry(.016,.075,4,10),handSkin,-.028,.028,.155-i*.052,0,0,1.25);
+ f.rotation.y=.25}
+vm(new THREE.CapsuleGeometry(.017,.08,4,10),handSkin,.052,.02,-.02,.5,0,-.7); // thumb
+const wrist=vm(new THREE.CapsuleGeometry(.045,.16,5,12),handSkin,.1,-.13,.24,.9,0,-.55);
+const sleeve=vm(new THREE.CylinderGeometry(.075,.09,.3,16),new THREE.MeshStandardMaterial({color:0x2b3444,roughness:.95}),.17,-.24,.36,1.05,0,-.55);
+viewModel.traverse(o=>{o.frustumCulled=false});
+let prevYaw=0,prevPitch=0,swayX=0,swayY=0;
+
 
 
 
@@ -383,6 +505,7 @@ const pageSnd=new Howl({src:['audio/page.wav'],volume:.9});
 const heartbeat=new Howl({src:['audio/heartbeat.wav'],loop:true,volume:0});
 const dawnSnd=new Howl({src:['audio/dawn.wav'],volume:.9});
 const tvStatic=new Howl({src:['audio/tv-static.wav'],loop:true,volume:0});
+const snoreSnd=new Howl({src:['audio/snore.wav'],volume:.6});
 const dripSnd=new Howl({src:['audio/drip.wav'],volume:.5});let dripTimer=4;
 let muted=localStorage.getItem('atlas-kasbah-muted')==='1';Howler.mute(muted);
 const whisperLines=['همس: «ارجع…»','همس: «المخطوط ديالي…»','همس: «سمعتيني؟»'];let whisperIdx=0;
@@ -423,7 +546,7 @@ fr:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'لغز المرايا':'Énigme des miroirs','مرآة ':'Miroir ','الضوء وصل… تحلات غرفة البرج':'La lumière est arrivée… la chambre de la tour s’ouvre',
 'لغز الساعة':'Énigme de l’horloge','+ ساعة':'+ heure','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Valider','ماشي هاد الوقت…':'Ce n’est pas la bonne heure…',
 'دقات الساعة فتحات باب السرداب':'Les coups de l’horloge ont ouvert la cave','🌅 الفجر':'🌅 L’aube','العب من جديد':'Rejouer',
-'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','تخطي ⏭':'Passer ⏭'},
+'همس: «ارجع…»':'Murmure : « Reviens… »','همس: «المخطوط ديالي…»':'Murmure : « Le manuscrit est à moi… »','همس: «سمعتيني؟»':'Murmure : « Tu m’entends ? »','خليني نعس… القصبة ما كترحمش':'Laisse-moi dormir… la kasbah ne pardonne pas','المصباح شعل':'Lampe allumée','المصباح طفا':'Lampe éteinte','تخطي ⏭':'Passer ⏭'},
 en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، الثانية مرتين، الثالثة بلا تدوير. الهمس كيزيد ملي تقرب.':'Turn each mirror so the light passes: first once, second twice, third not at all.',
 'الساعة واقفة. الصفحة قالت: توقفت في 03:15. الوقت الآن ':'The clock is stopped. The page said: 03:15. Current time ',
 'قرأت الصفحة الأخيرة بصوت عال، فسكت الهمس لأول مرة. تحل الباب، ودخل ضوء الفجر للقصبة. خرجت… ولكن في جيبك صفحة ما كانتش في المخطوط: «ارجع الليلة الجاية». شكرا للعب قصبة الأطلس — لعبة من Youssef Oumalk.':'You read the last page aloud, and the whisper fell silent for the first time. The door opens and dawn enters the kasbah. You escaped… but in your pocket is a page that was not in the manuscript: “Come back tomorrow night.” Thanks for playing Atlas Kasbah — a game by Youssef Oumalk.',
@@ -456,7 +579,7 @@ en:{'دوّر كل مرآة حتى يمر الضوء: الأولى مرة، ال
 'لغز المرايا':'Mirror puzzle','مرآة ':'Mirror ','الضوء وصل… تحلات غرفة البرج':'The light arrived… the tower room opens',
 'لغز الساعة':'Clock puzzle','+ ساعة':'+ hour','+ 15 دقيقة':'+ 15 minutes','تأكيد':'Confirm','ماشي هاد الوقت…':'Not that time…',
 'دقات الساعة فتحات باب السرداب':'The clock chimes opened the cellar','🌅 الفجر':'🌅 Dawn','العب من جديد':'Play again',
-'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','تخطي ⏭':'Skip ⏭'}};
+'همس: «ارجع…»':'Whisper: “Come back…”','همس: «المخطوط ديالي…»':'Whisper: “The manuscript is mine…”','همس: «سمعتيني؟»':'Whisper: “Can you hear me?”','خليني نعس… القصبة ما كترحمش':'Let me sleep… the kasbah shows no mercy','المصباح شعل':'Flashlight on','المصباح طفا':'Flashlight off','تخطي ⏭':'Skip ⏭'}};
 function tr(s){if(lang==='ar')return s;const d=I18N[lang]||{};if(d[s])return d[s];
  for(const k of Object.keys(d))if(s.startsWith(k))return d[k]+s.slice(k.length);return s}
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
@@ -551,11 +674,16 @@ const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('blur',()=>{joyReset();lookId=null;for(const k in keys)keys[k]=false});
 $('run').onclick=()=>{running=!running;$('run').style.background=running?'#7a1f1f':'#0008'};
+function toggleTorch(){torchOn=!torchOn;knock.rate(1.9);knock.volume(.55);knock.play();setTimeout(()=>{knock.rate(1);knock.volume(.9)},350);message(torchOn?'المصباح شعل':'المصباح طفا');
+ const b=$('torchBtn');if(b)b.style.background=torchOn?'#7a5a1fee':'#0008'}
+$('torchBtn').onclick=toggleTorch;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')toggleTorch()});
 function near(x,z,d=2.2){return Math.hypot(camera.position.x-x,camera.position.z-z)<d}
 const doorPrompt=document.createElement('div');
 doorPrompt.style.cssText='position:fixed;bottom:24%;left:50%;transform:translateX(-50%);z-index:8;background:#000c;color:#ffdf9e;padding:9px 20px;border-radius:999px;font-size:18px;display:none;pointer-events:none';
 document.body.appendChild(doorPrompt);
 function interact(){
+ if(near(2.0,20.1,2.7)){if(friendAwake<=0){friendAwake=3.6;snoreSnd.stop();snoreSnd.rate(.72);snoreSnd.volume(.5);snoreSnd.play();
+   message('خليني نعس… القصبة ما كترحمش')}return}
  const vd=villageDoors.find(d=>near(d.x,d.z,2.4));
  if(vd){vd.open=!vd.open;vd.collider.off=vd.open;creak.play();if(vd.open)whisperPlay();
   message(vd.open?(vd.shower?'تحل باب الدوش':'تحل باب الدار… دخل اكتشف'):'تسد الباب');objective();saveGame();return}
@@ -582,10 +710,21 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(started&&!paused){const {f,s}=inputVector(move,keys);const speed=(running||keys.shift)?6.2:3.6;const v=velocity(f,s,yaw,speed);
   vel.x+=(v.x-vel.x)*Math.min(1,dt*10);vel.z+=(v.z-vel.z)*Math.min(1,dt*10);
   camera.position.x+=vel.x*dt;camera.position.z+=vel.z*dt;collide(camera.position);
-  bobPhase+=Math.hypot(vel.x,vel.z)*dt*1.9;camera.position.y=1.7+Math.sin(bobPhase)*.045*Math.min(1,Math.hypot(vel.x,vel.z)/3);battery=Math.max(15,battery-dt*.14);
+  bobPhase+=Math.hypot(vel.x,vel.z)*dt*1.9;camera.position.y=1.7+Math.sin(bobPhase)*.045*Math.min(1,Math.hypot(vel.x,vel.z)/3);if(torchOn)battery=Math.max(15,battery-dt*.14);
   heartbeat.volume(camera.position.z<-27?.55:0);$('battery').textContent='🔦 '+Math.round(battery)+'%';}
  camera.rotation.set(pitch,yaw,0,'YXZ');
- torch.position.copy(camera.position);const dir=new THREE.Vector3();camera.getWorldDirection(dir);torch.target.position.copy(camera.position).add(dir.multiplyScalar(10));torch.intensity=(battery>15?55:18)*(.92+noise2D(t*2.2,0)*.08)*(noise2D(t*7,50)>.93?.3:1);
+ torch.position.copy(camera.position);const dir=new THREE.Vector3();camera.getWorldDirection(dir);torch.target.position.copy(camera.position).add(dir.clone().multiplyScalar(10));
+ torchHot.position.copy(camera.position);torchHot.target.position.copy(torch.target.position);
+ const flick=battery<32?(Math.random()<.12?.25:.75+Math.random()*.35):(.94+noise2D(t*2.2,0)*.06);
+ const tPow=torchOn?(battery>15?1:.4)*flick:0;
+ torch.intensity=38*tPow;torchHot.intensity=72*tPow;
+ torchLens.material.color.set(torchOn?0xfff6da:0x39404a);torchGlowSprite.material.opacity=torchOn?.55*flick+.2:0;
+ viewModel.visible=started;
+ swayX+=(((yaw-prevYaw)*2.2)-swayX)*Math.min(1,dt*7);swayY+=(((pitch-prevPitch)*2.2)-swayY)*Math.min(1,dt*7);prevYaw=yaw;prevPitch=pitch;
+ const spd=Math.hypot(vel.x,vel.z);
+ viewModel.position.set(.34+Math.sin(bobPhase*.5)*.012*Math.min(1,spd/3)-swayX*.05,
+  -.36+Math.abs(Math.sin(bobPhase))*.016*Math.min(1,spd/3)+swayY*.05+Math.sin(t*1.6)*.004,-.68);
+ viewModel.rotation.set(.06+swayY*.6,-.1-swayX*.6,.04+Math.sin(bobPhase*.5)*.02*Math.min(1,spd/3));
  scene.fog.density=.032+noise2D(t*.07,10)*.007;
  dust.position.x=noise2D(t*.11,20)*.6;dust.position.z=noise2D(t*.09,30)*.6;
  rayTimer+=dt;if(rayTimer>.12){rayTimer=0;raycaster.setFromCamera({x:0,y:0},camera);const hit=raycaster.intersectObjects(bvhMeshes,false)[0];wallDist=hit?hit.distance:12;
@@ -601,15 +740,37 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  dripTimer-=dt;if(started&&dripTimer<=0){dripTimer=3+Math.random()*6;
   if(camera.position.z>11||camera.position.z<-11){dripSnd.volume(.18+Math.random()*.25);dripSnd.play()}}
  villageDoors.forEach(d=>{const target=d.open?1.85:d.ry;d.mesh.rotation.y+=(target-d.mesh.rotation.y)*Math.min(1,dt*7)});
- if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));
-  doorPrompt.style.display=nd?'block':'none';
-  if(nd)doorPrompt.textContent=nd.open?'🚪 اضغط تفاعل باش تسد الباب':'🚪 اضغط تفاعل باش تحل الباب'}
+ if(started){const nd=villageDoors.find(d=>near(d.x,d.z,2.4));const nf=near(2.0,20.1,2.7);
+  doorPrompt.style.display=(nd||nf)?'block':'none';
+  if(nf)doorPrompt.textContent=friendAwake>0?'😴 خليني نعس…':'😴 اضغط تفاعل باش تفيقو';
+  else if(nd)doorPrompt.textContent=nd.open?'🚪 اضغط تفاعل باش تسد الباب':'🚪 اضغط تفاعل باش تحل الباب'}
+ // friend breathing / snoring / waking
+ {const br=Math.sin(t*1.5)*.5+.5;
+  friendChest.scale.set(1,1+br*.09,1);friendChest.position.y=.3+br*.018;
+  friendBlanket.position.y=.16+br*.012;
+  friendZzz.material.opacity=friendAwake>0?0:.45+br*.4;
+  friendZzz.position.y=.85+Math.sin(t*.9)*.09;friendZzz.position.x=.25+Math.sin(t*.6)*.05;
+  if(friendAwake>0)friendAwake-=dt;
+  const lift=friendAwake>0?Math.min(1,(3.6-friendAwake)*3):0;
+  friendHead.rotation.x+=((-0.62*lift)-friendHead.rotation.x)*Math.min(1,dt*5);
+  friendHead.position.y=.3+lift*.34;
+  snoreTimer-=dt;
+  if(started&&friendAwake<=0&&snoreTimer<=0){snoreTimer=6+Math.random()*4;
+   const fd=Math.hypot(camera.position.x-2.0,camera.position.z-20.1);
+   if(fd<8){snoreSnd.rate(.95+Math.random()*.12);snoreSnd.volume(Math.max(.06,.65-fd*.08));snoreSnd.play()}}}
+ hemiLight.intensity+=(((torchOn?.55:.2))-hemiLight.intensity)*Math.min(1,dt*4);
+ renderer.toneMappingExposure+=(((torchOn?1.05:.8))-renderer.toneMappingExposure)*Math.min(1,dt*4);
+ if(started&&!torchOn){darkWhisperTimer-=dt;heartbeat.volume(Math.max(heartbeat.volume(),.22));
+  if(darkWhisperTimer<=0){darkWhisperTimer=9+Math.random()*6;whisper.volume(1);whisperPlay()}}
+ else whisper.volume(.8);
  gateGlow.intensity=24+noise2D(t*5,99)*5;doorLight.material.opacity=.13+Math.abs(noise2D(t*3,7))*.07;
  fogSprites.forEach((sp,i)=>{sp.position.x+=Math.sin(t*.12+i)*dt*.25;if(sp.position.x>10)sp.position.x=-10});
  {const d=new THREE.Vector3();camera.getWorldDirection(d);
   beamCone.position.copy(camera.position).addScaledVector(d,3.6);beamCone.position.y-=.12;
   beamCone.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),d);
-  beamCone.visible=started&&battery>10;}innerLamp.intensity=13+Math.sin(t*9)*2;cellarLamp.intensity=9+Math.sin(t*7+2)*2;lamp.intensity=16+Math.sin(t*11)*2+Math.random()*2;page.rotation.y+=dt*.7;key.rotation.y+=dt*1.4;key.position.y=1.25+Math.sin(t*2)*.06;water.material.roughness=.04+Math.abs(Math.sin(t*.7))*.05;water.position.y=.75+Math.sin(t*1.3)*.008;
+  beamCone.visible=started&&torchOn&&battery>10;
+  beamCore.position.copy(beamCone.position);beamCore.quaternion.copy(beamCone.quaternion);
+  beamCore.visible=beamCone.visible;beamCone.material.opacity=.05*flick;beamCore.material.opacity=.085*flick;}innerLamp.intensity=13+Math.sin(t*9)*2;cellarLamp.intensity=9+Math.sin(t*7+2)*2;lamp.intensity=16+Math.sin(t*11)*2+Math.random()*2;page.rotation.y+=dt*.7;key.rotation.y+=dt*1.4;key.position.y=1.25+Math.sin(t*2)*.06;water.material.roughness=.04+Math.abs(Math.sin(t*.7))*.05;water.position.y=.75+Math.sin(t*1.3)*.008;
  dust.rotation.y=Math.sin(t*.05)*.02;dust.position.y=Math.sin(t*.35)*.12;
  frameMs=frameMs*.95+dt*1000*.05;adaptTimer+=dt;
  if(adaptTimer>2){adaptTimer=0;const fps=1000/Math.max(frameMs,1);
